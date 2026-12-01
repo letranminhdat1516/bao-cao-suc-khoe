@@ -1,4 +1,4 @@
-import inspect
+import unicodedata
 from datetime import date
 from decimal import Decimal
 
@@ -6,7 +6,8 @@ import pytest
 
 from app.report import texts
 from app.report.texts import BANNED_WORDS, NO_FLAGS_TEXT, diff_sentence
-from app.report.view import build_report_view, fmt
+from app.report.fmt import fmt
+from app.report.view import build_report_view
 from app.rules.models import Flag, Measurement, Record, Status
 from app.rules.spec import INDICATORS
 
@@ -52,9 +53,9 @@ def test_all_texts_free_of_banned_words():
     strings = [v for v in vars(texts).values() if isinstance(v, str)]
     strings += list(texts.EXPLANATIONS.values())
     strings += [diff_sentence(15), diff_sentence(-15), diff_sentence(0)]
-    low = " ".join(strings).lower()
+    low = unicodedata.normalize("NFC", " ".join(strings)).lower()
     for w in BANNED_WORDS:
-        assert w.lower() not in low
+        assert unicodedata.normalize("NFC", w).lower() not in low
     assert len(texts.EXPLANATIONS) == 9
     assert set(texts.EXPLANATIONS) == {i.key for i in INDICATORS}
 
@@ -62,3 +63,32 @@ def test_all_texts_free_of_banned_words():
 def test_not_ready_raises():
     with pytest.raises(ValueError):
         build_report_view(make_rec(status=Status.CHECK))
+
+
+def test_explanations_plain():
+    for t in texts.EXPLANATIONS.values():
+        assert not any(c.isdigit() for c in t)
+        assert "bệnh" not in t.lower() and "chẩn đoán" not in t.lower()
+
+
+def test_diff_sentence_caveat_all_branches():
+    for d in (-10.2, 0.0, 5.0):
+        assert "Đây chỉ là ước tính để tham khảo." in diff_sentence(d)
+        assert "bác sĩ sẽ" not in diff_sentence(d)
+    assert "gần bằng" in diff_sentence(0.04) and "gần bằng" in diff_sentence(-0.04)
+    assert "cao hơn" in diff_sentence(0.05) and "thấp hơn" in diff_sentence(-0.06)
+    assert "bác sĩ" in diff_sentence(5.0)
+
+
+def test_equal_by_displayed_values():
+    rec = make_rec()
+    rec.chrono_age, rec.bio_age = 50.04, 49.96  # hiển thị 50,0 và 50,0
+    v = build_report_view(rec)
+    assert v.diff_text == "0,0" and "gần bằng" in v.diff_sentence
+    rec.chrono_age, rec.bio_age = 50.04, 49.94  # 50,0 và 49,9
+    assert build_report_view(rec).diff_text == "0,1"
+
+
+def test_fmt_edges():
+    assert fmt(Decimal("5.20"), 1) == "5,2" and fmt(100, 2) == "100,00"
+    assert fmt(0.05, 1) == "0,1" and fmt(100, 0) == "100"
