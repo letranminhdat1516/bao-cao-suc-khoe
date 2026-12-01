@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Danh sách khách</title>
+<style>
+.status-ready{background:#d7f0dc;color:#14532d}
+.status-missing{background:#fde2e2;color:#7f1d1d}
+.status-check{background:#fff1c2;color:#713f12}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px}
+</style>
+</head>
+<body>
+<h1>Danh sách khách</h1>
+{% if batch is none %}
+<p>Chưa nhập tệp nào — hãy nhập tệp CSV.</p>
+{% else %}
+{% if batch.file_error %}<p>{{ batch.file_error }}</p>{% endif %}
+{% for n in batch.notes %}<p>{{ n }}</p>{% endfor %}
+<table>
+<thead><tr><th>Mã khách</th><th>Ngày lấy mẫu</th><th>Trạng thái</th><th>Lý do</th><th></th></tr></thead>
+<tbody>
+{% for r in batch.records %}
+<tr>
+  <td>{{ r.client_code }}</td>
+  <td>{{ r.sample_date }}</td>
+  <td><span class="badge {{ status_class[r.status] }}">{{ r.status.value }}</span></td>
+  <td>
+    {% for i in r.issues %}<div>{{ i.message }}</div>{% endfor %}
+    {% for n in r.notes %}<div><em>{{ n }}</em></div>{% endfor %}
+  </td>
+  <td>{% if r.status == READY %}<a href="/report/{{ r.client_code|urlencode }}/{{ r.sample_date|urlencode }}">Xem báo cáo</a>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+</body>
+</html>
