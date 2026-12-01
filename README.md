@@ -31,9 +31,16 @@ Cần Python >= 3.11. `run.sh` chọn python3.13/3.12/3.11/python3 đầu tiên 
 
 ## Chạy test
 ```
-.venv/bin/pytest   # 152 test
+.venv/bin/pytest   # 160 test
 ```
 `.venv` do `run.sh` tạo ở lần chạy đầu; hoặc tự tạo: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
+
+Kiểm tra đầu-cuối qua HTTP (cần app đang chạy bằng `./run.sh`):
+```
+.venv/bin/python scripts/e2e_sample.py   # tệp mẫu: 7 trạng thái, tuổi sinh học, cờ
+.venv/bin/python scripts/e2e_hidden.py   # "tệp ẩn" giả lập: 34 ca bẫy + 5 kiểm tổng hợp, kết quả mong đợi lấy từ đề bài
+```
+Lưu ý: hai script này nạp tệp mới vào app, thay danh sách đang có.
 
 ## Xuất 3 PDF
 ```
@@ -55,30 +62,48 @@ Cần Google Chrome. Script chạy server tạm ở cổng 8011, nhập `data/la
 - Cờ: albumin < 35, glucose >= 7,0, CRP > 5, RDW >= 14,5 (trên giá trị đã quy đổi).
 
 ## Truy vết yêu cầu (Must)
-| ID | Nội dung | Code | Test |
-|---|---|---|---|
-| R1 | Đọc CSV bền (BOM, CRLF, khoảng trắng, dòng trống) | `app/rules/parse.py` | `tests/test_parse.py` (test_bom_crlf_whitespace_same_as_clean, test_blank_lines_skipped), `tests/test_pipeline_dirty.py::test_dirty_bom_crlf_same_as_sample` |
-| R2 | Tệp sai cấu trúc báo bằng lời | `app/rules/parse.py`, `app/web/main.py` | `test_parse.py::test_missing_column_message`, `test_empty_and_header_only`, `test_not_utf8`; `test_web_flow.py::test_validation_error_is_html`, `test_empty_file_with_name` |
-| R3 | Ô trống = Thiếu dữ liệu | `app/rules/validate.py` | `test_validate.py::test_empty_rdw_missing`, `test_date_missing`; `test_pipeline_sample.py::test_sample_statuses` |
-| R4 | Giá trị không phải số | `app/rules/validate.py` | `test_validate.py::test_less_than_value_invalid`, `test_not_a_number`, `test_non_ascii_digits_rejected` |
-| R5 | Chuẩn hóa/nhận đơn vị | `app/rules/spec.py`, `validate.py` | `test_spec.py::test_normalize_unit`, `test_accepted_units_all_convert_and_glucose_divisor_only`; `test_validate.py::test_unit_case_space`, `test_unit_case_space_mu`, `test_unit_unknown`, `test_unit_missing` |
-| R6 | Quy đổi đơn vị đúng hệ số | `app/rules/spec.py` (`convert`) | `test_spec.py::test_convert_exact`; `test_validate.py::test_crp_mg_dl_converted`, `test_creatinine_mg_dl_happy` |
-| R7 | Kiểm miền sau quy đổi | `app/rules/validate.py`, `spec.py` | `test_validate.py::test_glucose_52_out_of_range`, `test_range_bounds_inclusive`, `test_out_of_range_converted_message`; `test_spec.py::test_ranges_and_flags_match_brief` |
-| R8 | Kiểm ngày | `app/rules/validate.py` | `test_validate.py::test_dates_invalid`, `test_sample_today_ok`, `test_bad_sample_date_skips_comparisons` |
-| R9 | Mã khách, giới tính | `app/rules/validate.py` | `test_validate.py::test_sex_invalid`, `test_code_missing` |
-| R10 | Trùng mâu thuẫn | `app/rules/group.py` | `test_group.py::test_bgt002_conflict_lists_glucose_112_118`, `test_conflict_message_no_name_phone` |
-| R11 (Should) | Trùng y hệt gộp một | `app/rules/group.py` | `test_group.py::test_identical_rows_merged_with_note`; `test_pipeline_dirty.py::test_identical_dup_merged` |
-| R12 (Should) | Nghi nhầm khách | `app/rules/group.py` | `test_group.py::test_identity_conflict_flags_all_groups`; `test_pipeline_dirty.py::test_identity_conflict` |
-| R13 | Thứ tự trạng thái, đủ lý do | `app/rules/pipeline.py` | `test_validate.py::test_collects_all_issues`; `test_pipeline_dirty.py::test_missing_and_invalid_lists_both` |
-| R14 | Kết quả tệp mẫu | `app/rules/pipeline.py` | `test_pipeline_sample.py::test_sample_statuses`, `test_sample_numbers`, `test_other_issue_codes` |
-| R15 | Tuổi theo năm sinh | `app/rules/phenoage.py` | `test_pipeline_sample.py::test_sample_numbers`; `test_view.py::test_view_bgt001_numbers` |
-| R16 | Tuổi sinh học | `app/rules/phenoage.py` | `test_phenoage.py::test_bgt001`, `test_bgt002_glucose112` |
-| R17 | Phép tính lỗi không crash | `app/rules/phenoage.py`, `pipeline.py` | `test_phenoage.py::test_extreme_raises_calcerror`; `test_pipeline_dirty.py::test_calc_error`; `test_pipeline_sample.py::test_bgt002_no_bio_age` |
-| R18 | Cờ §4.4 | `app/rules/flags.py` | `test_flags.py::test_bgt004_three_flags`, `test_flag_boundaries`, `test_flags_on_converted_decimal` |
-| R19 | Trang nhập tệp | `app/web/main.py`, `templates/upload.html` | `test_web_pages.py::test_upload_form`; `test_web_flow.py::test_upload_sample_then_list` |
-| R20 | Bảng danh sách | `app/web/main.py`, `templates/clients.html` | `test_web_pages.py::test_clients_rows_and_report_link_only_ready`, `test_clients_empty_state` |
-| R21 | Báo cáo 1 trang A4 | `app/report/view.py`, `templates/report.html` | `test_report.py::test_report_content_and_no_banned_words`, `test_report_001_has_bio_age`, `test_report_004_has_three_flags`; `test_view.py::test_view_bgt001_numbers`; PDF: `scripts/make_pdfs.sh` kiểm 1 trang |
-| R22 | Lời văn, không từ cấm, thân >= 12pt | `app/report/texts.py`, `fmt.py` | `test_view.py::test_all_texts_free_of_banned_words`, `test_diff_sentence_caveat_all_branches`; `test_report.py::test_no_font_size_below_12pt` |
-| R23 | Không PII trong URL/log | `app/web/main.py`, `app/logging_setup.py`, `.gitignore` | `test_web_flow.py::test_no_pii_in_logs`, `test_clients_hrefs_have_no_names`; `test_pipeline_sample.py::test_log_has_no_pii` |
-| R24 | Chạy một lệnh | `run.sh`, README | kiểm tay: `./run.sh` trên bản clone sạch, `/healthz` |
-| R25 | Test tính toán và phân loại | `tests/` | `.venv/bin/pytest` |
+
+Bằng chứng chạy ngày 02/12/2026 trên nhánh `feat/app`:
+- `.venv/bin/pytest -q` → **160 passed**.
+- `scripts/e2e_sample.py` → tệp mẫu đúng 7 trạng thái; 001 = 48,4 / 003 = 41,0 / 004 = 86,4 (3 cờ); `/report/BGT-002/...` → 404.
+- `scripts/e2e_hidden.py` → **39 checks, 0 failed**.
+- `scripts/make_pdfs.sh` → 3 PDF, mỗi bản 1 trang.
+- Clone sạch → `./run.sh` lên (tự chọn cổng 8001 vì 8000 bận), `/healthz` ok, nhập tệp mẫu 303, pytest trong clone 160 passed.
+- Trình duyệt thật (Chrome): chọn `BGT-001.pdf` → "Tệp này không phải tệp CSV kết quả xét nghiệm (có vẻ là tệp PDF)…"; chọn `lab_batch.csv` → danh sách 7 hồ sơ.
+
+| ID | Nội dung | Code | Test / bằng chứng | Trạng thái |
+|---|---|---|---|---|
+| R1 | Đọc CSV bền (BOM, CRLF, khoảng trắng, dòng trống, header hoa/thường) | `app/rules/parse.py` | `test_parse.py` (bom_crlf, blank_lines, header_case), `test_pipeline_dirty.py::test_dirty_bom_crlf_same_as_sample`; e2e_hidden gửi BOM+CRLF+header viết hoa có khoảng trắng | ✅ |
+| R2 | Tệp sai báo bằng lời đúng loại lỗi | `app/rules/parse.py`, `app/web/main.py` | `test_parse.py` (missing_column, binary_file_says_not_csv ×5, utf16, unrelated_csv, not_utf8), `test_web_flow.py` (validation_error_is_html, empty_file_with_name); Chrome với PDF | ✅ |
+| R3 | Ô trống = Thiếu dữ liệu | `app/rules/validate.py` | `test_validate.py::test_empty_rdw_missing`; e2e_hidden H21, H22, H26, H29 | ✅ |
+| R4 | Giá trị không phải số → Cần kiểm tra lại, trích nguyên văn | `app/rules/validate.py` | `test_validate.py` (less_than, not_a_number, non_ascii_digits); e2e_hidden H27 `32,5`, H28 `>130`, H36 `5.2.1`, H37 `1e3` | ✅ |
+| R5 | Nhận đơn vị (hoa/thường, khoảng trắng, µ/μ) | `app/rules/spec.py`, `validate.py` | `test_spec.py::test_normalize_unit`, `test_validate.py` unit tests; e2e_hidden H05–H07, H19 `mg%`, H20 trống | ✅ |
+| R6 | Quy đổi đúng hệ số | `app/rules/spec.py` (`convert`) | `test_spec.py::test_convert_exact`; e2e_hidden H02–H04, H08 | ✅ |
+| R7 | Kiểm miền sau quy đổi (gồm 2 đầu) | `app/rules/validate.py` | `test_validate.py::test_range_bounds_inclusive`; e2e_hidden H15/H16 (20 / 19,9), H17/H18 (0,1 / 0) | ✅ |
+| R8 | Kiểm ngày | `app/rules/validate.py` | `test_validate.py::test_dates_invalid`; e2e_hidden H23 30/02, H24 tương lai | ✅ |
+| R9 | Mã khách, giới tính, họ tên | `app/rules/validate.py` | `test_validate.py` (sex_invalid, code_missing, blank name/sex); e2e_hidden H25, H26, H29, H33 | ✅ |
+| R10 | Trùng mâu thuẫn → Cần kiểm tra lại | `app/rules/group.py` | `test_group.py::test_bgt002_conflict_lists_glucose_112_118`; e2e_sample BGT-002; e2e_hidden H31 | ✅ |
+| R11 (Should) | Trùng y hệt gộp một | `app/rules/group.py` | `test_group.py::test_identical_rows_merged_with_note`; e2e_hidden H30 | ✅ |
+| R12 (Should) | Nghi nhầm khách | `app/rules/group.py` | `test_group.py::test_identity_conflict_flags_all_groups` | ✅ |
+| R13 | Thứ tự trạng thái, đủ lý do | `app/rules/pipeline.py` | `test_pipeline_dirty.py::test_missing_and_invalid_lists_both`; e2e_hidden H34 | ✅ |
+| R14 | Kết quả tệp mẫu | `app/rules/pipeline.py` | `test_pipeline_sample.py::test_sample_statuses`; e2e_sample | ✅ |
+| R15 | Tuổi theo năm sinh | `app/rules/phenoage.py` | `test_phenoage.py::test_bgt001` (58,61) | ✅ |
+| R16 | Tuổi sinh học (48,4 / 70,4) | `app/rules/phenoage.py` | `test_phenoage.py::test_bgt001`, `test_bgt002_glucose112`; e2e_hidden H01 = 48,4 | ✅ |
+| R17 | Phép tính lỗi không crash; tuổi vô lý → kiểm tra lại | `app/rules/phenoage.py`, `pipeline.py` | `test_pipeline_dirty.py::test_calc_error`, age tests; e2e_hidden H35 | ✅ |
+| R18 | Cờ §4.4 (biên chính xác) | `app/rules/flags.py` | `test_flags.py::test_flag_boundaries`, `test_flags_on_converted_decimal`; e2e_hidden H09–H14 | ✅ |
+| R19 | Trang nhập tệp | `app/web/main.py`, `upload.html` | `test_web_pages.py::test_upload_form`; Chrome | ✅ |
+| R20 | Bảng danh sách | `clients.html` | `test_web_pages.py::test_clients_rows_and_report_link_only_ready`; Chrome | ✅ |
+| R21 | Báo cáo 1 trang A4 | `app/report/view.py`, `report.html` | `test_report.py` (content, 001, 004); `scripts/make_pdfs.sh` 3 × 1 trang; mở PDF xem bằng mắt | ✅ |
+| R22 | Lời văn, không từ cấm, thân ≥ 12pt | `app/report/texts.py` | `test_view.py::test_all_texts_free_of_banned_words`; `test_report.py::test_no_font_size_below_12pt` | ✅ |
+| R23 | Không PII trong URL/log | `app/web/main.py`, `logging_setup.py` | `test_web_flow.py::test_no_pii_in_logs`, `test_clients_hrefs_have_no_names`; e2e_hidden kiểm link | ✅ |
+| R24 | Chạy một lệnh | `run.sh`, `Mo-ung-dung.command`, `Mo-ung-dung.bat` | clone sạch: `./run.sh` → healthz ok (macOS). `Mo-ung-dung.bat` (Windows) **chưa chạy thử** | ⚠️ |
+| R25 | Test tính toán và phân loại | `tests/`, `scripts/e2e_*.py` | 160 passed; e2e 39/39 | ✅ |
+| R26 | Commit theo từng bước | git | `git log --oneline master..feat/app` | ✅ |
+| R27 | 3 PDF, video, GHI-CHU | `deliverables/`, `GHI-CHU.md` | 3 PDF có. **Video chưa quay.** GHI-CHU còn 1 chỗ `TODO(bạn)` | ⚠️ |
+
+## Chưa làm / tiếp theo
+- **Video ≤ 5 phút:** chưa quay; kịch bản ở `DEMO_FLOWS.md`.
+- **Windows:** `Mo-ung-dung.bat` chưa được chạy thử trên máy Windows; bản này luôn dùng cổng 8000.
+- **Font:** Be Vietnam Pro tải từ Google Fonts; máy offline dùng font hệ thống (PDF nộp đã in sẵn).
+- **Điểm cộng chưa làm:** màn hình bác sĩ + Duyệt, đoạn diễn giải AI, song ngữ, Docker.
+- Lưu trong bộ nhớ: tắt app là mất danh sách; chưa có PostgreSQL.
