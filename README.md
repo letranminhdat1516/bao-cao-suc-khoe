@@ -4,11 +4,30 @@
 Không tự sửa hay đoán số liệu: nghi ngờ thì báo "Cần kiểm tra lại" kèm lý do.
 Toàn bộ dữ liệu trong `data/` là dữ liệu giả.
 
-## Chạy
+## Mở ứng dụng (không cần biết lập trình)
+
+Máy cần có **Python 3.11 trở lên** ([tải tại python.org](https://www.python.org/downloads/). Trên Windows, khi cài nhớ tick "Add python.exe to PATH").
+
+| Máy | Cách mở |
+|---|---|
+| macOS | Bấm đúp **`Mo-ung-dung.command`**. Lần đầu macOS có thể chặn: chuột phải vào file, chọn **Open**, rồi chọn **Open** lần nữa. |
+| Windows | Bấm đúp **`Mo-ung-dung.bat`**. |
+| Terminal (mọi máy) | `./run.sh` |
+
+Lần đầu mất khoảng 1 phút để cài thư viện, các lần sau mở ngay. Trình duyệt tự mở trang ứng dụng; nếu không, mở địa chỉ hiện trong cửa sổ đen (thường là http://127.0.0.1:8000). Muốn tắt thì đóng cửa sổ đen đó.
+
+### Cách dùng
+1. **Nhập tệp**: bấm "Chọn tệp", chọn tệp CSV của phòng xét nghiệm (tệp mẫu: `data/lab_batch.csv`), bấm **Nhập tệp**.
+2. **Danh sách khách**: mỗi khách có trạng thái **Sẵn sàng** (xanh), **Thiếu dữ liệu** (vàng) hoặc **Cần kiểm tra lại** (đỏ), kèm lý do.
+3. Khách **Sẵn sàng** có nút **Xem báo cáo**. Mở ra rồi bấm **In báo cáo**, chọn máy in hoặc "Lưu thành PDF" (khổ A4).
+
+Ứng dụng chỉ chạy trên máy này (không ai khác truy cập được), không cần đăng nhập. Dữ liệu không được lưu: tắt ứng dụng là mất, lần sau nhập lại tệp.
+
+## Chạy (cho lập trình viên)
 ```
 ./run.sh
 ```
-Mở http://127.0.0.1:8000 (cần Python >= 3.11; `run.sh` chọn python3.13/3.12/3.11/python3 đầu tiên đủ phiên bản, không có thì báo "Cần Python 3.11 trở lên"). Lần đầu `run.sh` tự tạo `.venv` và cài thư viện. Không đăng nhập; server chỉ nghe 127.0.0.1; dữ liệu giữ trong bộ nhớ (chỉ lần nhập gần nhất, khởi động lại là mất).
+Cần Python >= 3.11. `run.sh` chọn python3.13/3.12/3.11/python3 đầu tiên đủ phiên bản, không có thì báo "Cần Python 3.11 trở lên". Lần đầu nó tự tạo `.venv` và cài thư viện đã ghim phiên bản, chọn cổng trống từ 8000 trở lên và mở trình duyệt (đặt `NO_BROWSER=1` để không mở). Server chỉ nghe 127.0.0.1; dữ liệu giữ trong bộ nhớ (chỉ lần nhập gần nhất).
 
 ## Chạy test
 ```
