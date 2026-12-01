@@ -60,3 +60,10 @@ def test_report_004_has_three_flags(client):
     text = client.get(u).text
     for f in rec.flags:
         assert f.message in text
+
+
+def test_no_font_size_below_12pt(client):
+    import re
+    text = client.get(_ready_urls()[0]).text
+    sizes = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)pt", text)]
+    assert sizes and all(x >= 12 for x in sizes)

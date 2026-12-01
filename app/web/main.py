@@ -2,6 +2,7 @@ import logging
 from datetime import date
 from pathlib import Path
 
+from fastapi.exceptions import RequestValidationError
 from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -63,7 +64,8 @@ async def import_file(request: Request, file: UploadFile | None = File(default=N
         return _no_file(request)
     data = await file.read(MAX_BYTES + 1)
     if not data:
-        return _no_file(request)
+        return render_error(request, 400, "Tệp rỗng",
+                            "Tệp không có nội dung. Hãy chọn đúng tệp CSV.")
     if len(data) > MAX_BYTES:
         return render_error(request, 400, "Tệp quá lớn",
                             "Tệp lớn hơn 1 MB. Hãy chọn tệp CSV nhỏ hơn.")
@@ -97,6 +99,12 @@ async def http_error(request: Request, exc: StarletteHTTPException):
     if exc.status_code == 404:
         return render_error(request, 404, "Không tìm thấy trang", "Trang này không tồn tại.")
     return render_error(request, exc.status_code, "Có lỗi xảy ra", "Yêu cầu không thực hiện được.")
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    return render_error(request, 400, "Yêu cầu không hợp lệ",
+                        "Yêu cầu gửi lên không đúng dạng. Hãy thử lại từ trang nhập tệp.")
 
 
 @app.exception_handler(Exception)

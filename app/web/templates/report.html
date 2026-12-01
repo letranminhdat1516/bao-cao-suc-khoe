@@ -3,20 +3,22 @@
 {% block head_extra %}
 <style>
 @page { size: A4; margin: 12mm }
-.report{background:#fff;border:1px solid #d9d9d4;padding:1.2rem 1.5rem;font-size: 12pt;line-height:1.35;overflow-wrap:anywhere}
+.report{background:#fff;border:1px solid #d9d9d4;padding:1.2rem 1.5rem;font-size: 12pt;line-height:1.4}
 .report h1{font-size:20pt;margin:0 0 .3rem}
 .report h2{font-size:14pt;margin:.7rem 0 .3rem}
-.who{margin:0 0 .6rem}
+.who{margin:0 0 .8rem;overflow-wrap:anywhere}
 .age{break-inside:avoid;margin-bottom:.4rem}
 .bar-row{display:flex;align-items:center;gap:.6rem;margin:.25rem 0}
-.bar-label{flex:0 0 38%}
+.bar-label{flex:0 0 46%}
 .bar-track{flex:1;background:#e3e3de;height:1.4rem;border-radius:4px;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .bar{height:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .bar-chrono{background:#6b7c93}
 .bar-bio{background:#1f3a5f}
-.bar-value{flex:0 0 5.5rem;font-weight:700;text-align:right}
-.report table{break-inside:avoid;font-size:11pt}
-.report th,.report td{padding:.2rem .5rem}
+.bar-value{flex:0 0 6.5rem;white-space:nowrap;font-weight:700;text-align:right}
+.report table{break-inside:avoid;font-size:12.5pt}
+.report th,.report td{white-space:nowrap}
+.report td:last-child{white-space:normal}
+.report th,.report td{padding:.3rem .5rem}
 .report tr{break-inside:avoid}
 .talk,.disclaimer{break-inside:avoid}
 .talk ul{margin:.2rem 0;padding-left:1.3rem}

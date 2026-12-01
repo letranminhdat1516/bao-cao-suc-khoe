@@ -46,8 +46,17 @@ def test_not_ready_report_is_404_page(client):
 def test_no_file_is_400(client):
     r = client.post("/import")
     assert r.status_code == 400 and "Chưa chọn tệp" in r.text and "Traceback" not in r.text
+
+
+def test_empty_file_with_name(client):
     r = upload(client, b"")
-    assert r.status_code == 400 and "Chưa chọn tệp" in r.text
+    assert r.status_code == 400 and "Tệp rỗng" in r.text
+
+
+def test_validation_error_is_html(client):
+    r = client.post("/import", data={"file": "abc"})
+    assert r.status_code == 400 and "text/html" in r.headers["content-type"]
+    assert "Yêu cầu không hợp lệ" in r.text
 
 
 def test_too_large(client):
