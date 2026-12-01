@@ -10,7 +10,7 @@ class Indicator:
     label: str
     unit: str  # đơn vị chuẩn
     unit_col: str | None
-    accepted: dict[str, D]  # đơn vị đã normalize -> hệ số nhân
+    accepted: dict[str, D]  # đơn vị đã normalize -> hệ số nhân (chỉ hệ số chính xác)
     low: D
     high: D
     flag_op: str | None = None  # "lt" | "ge" | "gt"
@@ -27,7 +27,7 @@ INDICATORS: list[Indicator] = [
     Indicator("creatinine", "Creatinine", "µmol/L", "creatinine_unit",
               {"umol/l": D(1), "mg/dl": D("88.42")}, D("20"), D("1000")),
     Indicator("glucose", "Glucose", "mmol/L", "glucose_unit",
-              {"mmol/l": D(1), "mg/dl": D(1) / D("18.016")}, D("2"), D("30"),
+              {"mmol/l": D(1)}, D("2"), D("30"),
               "ge", D("7.0"), "Đường huyết cao, nên trao đổi với bác sĩ điều trị",
               divisors={"mg/dl": D("18.016")}),
     Indicator("crp", "CRP", "mg/L", "crp_unit",
@@ -54,10 +54,22 @@ def normalize_unit(u: str) -> str:
     return u.strip().lower().replace("µ", "u").replace("μ", "u")
 
 
+def accepted_units(ind: Indicator) -> set[str]:
+    """Mọi đơn vị (đã normalize) mà convert() chấp nhận cho chỉ số này."""
+    return set(ind.accepted) | set(ind.divisors)
+
+
 def convert(ind: Indicator, value: D, unit: str | None) -> D:
-    """Quy đổi về đơn vị chuẩn. Raise KeyError nếu đơn vị không được chấp nhận."""
-    if unit is None or ind.unit_col is None:
+    """Đường quy đổi DUY NHẤT về đơn vị chuẩn (đừng tự nhân/chia ở nơi khác).
+
+    Chỉ số không có cột đơn vị: trả nguyên giá trị.
+    Raise ValueError nếu chỉ số có cột đơn vị mà unit rỗng/None,
+    KeyError nếu đơn vị không được chấp nhận.
+    """
+    if ind.unit_col is None:
         return value
+    if unit is None or not unit.strip():
+        raise ValueError(f"thiếu đơn vị cho {ind.key}")
     u = normalize_unit(unit)
     if u in ind.divisors:
         return value / ind.divisors[u]

@@ -1,5 +1,9 @@
 from decimal import Decimal as D
 
+import csv
+import io
+from pathlib import Path
+
 import pytest
 
 from app.rules.spec import (
@@ -7,6 +11,7 @@ from app.rules.spec import (
     INDICATOR_BY_KEY,
     INDICATORS,
     REQUIRED_COLUMNS,
+    accepted_units,
     convert,
     normalize_unit,
 )
@@ -78,6 +83,33 @@ def test_units_and_labels():
 
 def test_make_csv_roundtrip():
     data = make_csv([BASE_ROW], bom=True, crlf=True)
-    assert data.startswith(b"\xef\xbb\xbfclient_code,")
-    assert b"\r\n" in data
-    assert BASE_ROW["client_code"] == "BGT-001"
+    assert data.startswith(b"\xef\xbb\xbf") and b"\r\n" in data
+    rd = csv.DictReader(io.StringIO(data.decode("utf-8-sig"), newline=""))
+    rows = list(rd)
+    assert rd.fieldnames == REQUIRED_COLUMNS
+    assert rows == [BASE_ROW]
+
+
+def test_base_row_matches_data_file():
+    path = Path(__file__).resolve().parent.parent / "data" / "lab_batch.csv"
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    first = next(r for r in rows if r["client_code"] == "BGT-001")
+    assert first == BASE_ROW
+
+
+def test_accepted_units_all_convert_and_glucose_divisor_only():
+    for ind in INDICATORS:
+        if ind.unit_col is None:
+            continue
+        for u in accepted_units(ind):
+            convert(ind, D(1), u)
+    glucose = INDICATOR_BY_KEY["glucose"]
+    assert "mg/dl" not in glucose.accepted
+    assert accepted_units(glucose) == {"mmol/l", "mg/dl"}
+
+
+@pytest.mark.parametrize("unit", [None, "", "  "])
+def test_convert_missing_unit_raises_when_unit_col(unit):
+    with pytest.raises(ValueError):
+        convert(INDICATOR_BY_KEY["albumin"], D(4), unit)
