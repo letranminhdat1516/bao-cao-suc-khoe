@@ -2,19 +2,29 @@
 
 ## Setup
 - Base URL: `http://127.0.0.1:8000`
-- Start (outside the sandbox, from the repo root): `<serve command>`
-- Reset before a full run (server stopped): `<e.g. cp demo-clean.db demo.db>`
-- Login: `<user>` / `<password>` (local demo account only)
+- Start (from the repo root): `./run.sh`
+- Reset before a full run: restart the server (dữ liệu nằm trong bộ nhớ)
+- Login: none
 
-## Flow 1 — Traceability (terminal)
-Command: `<show README traceability table>`
-1. Header row → "N requirements → code → test → evidence"
+## Flow 1 — Nhập tệp
+URL: `/`
+1. "Chọn tệp" → data/lab_batch.csv
+2. "Nhập tệp" → chuyển sang danh sách 7 hồ sơ (R19)
 
-## Flow 2 — Full data run + agreement (terminal)
-Commands: `<grade all>` then `<agreement report>`
-1. `graded: X  not graded: Y` → "failures shown, never a low score"
-2. Disagreements block → "why the system and the reference differ"
+## Flow 2 — Danh sách
+URL: `/clients`
+1. BGT-002 row → mâu thuẫn glucose 112/118 (R10)
+2. BGT-005 row → '<0.2' không phải số (R4)
+3. BGT-006 row → Thiếu RDW (R3)
+4. BGT-007 row → Glucose 52 ngoài miền (R7)
+5. BGT-003 row → CRP mg/dL đã quy đổi, Sẵn sàng (R6)
 
-## Flow 3 — Needs-a-person queue
-URL: `<queue page>`
-1. `<answer id>` row → "<flag>: <why> (R..)"
+## Flow 3 — Báo cáo & in
+URL: `/report/BGT-004/2026-11-22`
+1. Thanh so sánh tuổi → tuổi sinh học và chênh lệch (R21)
+2. 3 cờ (glucose, CRP, RDW) → điều nên trao đổi với bác sĩ (R18)
+3. Câu lưu ý cuối trang → thông tin tham khảo, không phải chẩn đoán (R22)
+4. "In báo cáo" → PDF 1 trang (R21)
+
+## Flow 4 — Quyết định khó
+Talking point (không cần thao tác): BGT-002 có hai dòng cùng ngày nhưng glucose 112 và 118. App từ chối chọn một số, ghi "Cần kiểm tra lại" và không tự sửa số (R10).
