@@ -77,3 +77,13 @@ def test_blank_code_rows_never_merged():
     assert len(groups) == 3
     assert all(g.client_code == "" and g.sample_date == "2026-11-20" for g in groups)
     assert all(len(g.rows) == 1 and g.issues == [] and g.notes == [] for g in groups)
+
+
+def test_shape_error_row_with_code_still_own_group():
+    bad = RawRow(4, {"client_code": "BGT-001"}, "Dòng có 3 ô, cần 19")
+    groups = group_rows([row(2), bad, row(5, sample_date="2026-11-22")])
+    assert len(groups) == 3
+    shape = next(g for g in groups if g.rows == [bad])
+    assert shape.sample_date == "" and shape.issues == []
+    ok = [g for g in groups if g.rows != [bad]]
+    assert all(g.issues == [] for g in ok)

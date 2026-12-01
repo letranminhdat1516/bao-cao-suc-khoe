@@ -125,3 +125,15 @@ def test_duplicate_extra_column_listed_once():
     rows, extras = parse_csv_with_extras(data)
     assert extras == ["note"]
     assert rows[0].cells == BASE_ROW
+
+
+def test_shape_error_row_keeps_first_cell():
+    header = ",".join(REQUIRED_COLUMNS)
+    rows = parse_csv(f"{header}\n BGT-009 ,b,c\n".encode())
+    assert rows[0].shape_error and rows[0].cells == {"client_code": "BGT-009"}
+
+
+def test_leading_blank_lines_before_header_skipped():
+    text = make_csv([BASE_ROW]).decode()
+    rows = parse_csv(("\n \n" + text).encode())
+    assert len(rows) == 1 and rows[0].line_no == 4 and rows[0].shape_error is None

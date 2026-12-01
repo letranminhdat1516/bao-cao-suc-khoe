@@ -12,7 +12,7 @@
 <tbody>
 {% for r in batch.records %}
 <tr>
-  <td>{% if r.client_code %}{{ r.client_code }}{% else %}(dòng {{ r.line_numbers|join(', ') }}){% endif %}</td>
+  <td>{% if r.client_code %}{{ r.client_code }}{% endif %}{% if not r.client_code or r.issues|selectattr('code', 'equalto', 'row_shape')|list %} (dòng {{ r.line_numbers|join(', ') }}){% endif %}</td>
   <td>{{ r.sample_date }}</td>
   <td><span class="badge {{ status_class[r.status] }}">{{ r.status.value }}</span></td>
   <td>

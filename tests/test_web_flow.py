@@ -111,3 +111,10 @@ def test_clients_hrefs_have_no_names(client):
     for h in hrefs:
         for n in names:
             assert n not in h
+
+
+def test_shape_error_row_list_shows_code_and_line(client):
+    data = make_csv([BASE_ROW]) + b"BGT-009,x,y\n"
+    upload(client, data)
+    text = client.get("/clients").text
+    assert "BGT-009" in text and "(dòng 3)" in text

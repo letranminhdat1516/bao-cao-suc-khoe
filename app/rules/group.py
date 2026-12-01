@@ -59,7 +59,7 @@ def group_rows(rows: list[RawRow]) -> list[Group]:
     key_pos: dict[tuple[str, str], int] = {}
     for r in rows:
         if r.shape_error is not None:
-            order.append(Group("", "", [r]))
+            order.append(Group(r.cells.get("client_code", "").strip(), "", [r]))
             continue
         if not r.cells["client_code"].strip():
             order.append(Group("", r.cells["sample_date"], [r]))
@@ -79,7 +79,7 @@ def group_rows(rows: list[RawRow]) -> list[Group]:
 
     by_client: dict[str, list[Group]] = {}
     for g in order:
-        if g.client_code:
+        if g.client_code and g.rows[0].shape_error is None:
             by_client.setdefault(g.client_code, []).append(g)
     for code, groups in by_client.items():
         idents = {

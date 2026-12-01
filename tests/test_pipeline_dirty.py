@@ -124,3 +124,12 @@ def test_bio_age_not_positive_is_calc_error():
 def test_normal_age_still_ready():
     r = _one()
     assert r.status is Status.READY and abs(r.bio_age - 48.4) < 0.05
+
+
+def test_shape_error_row_shows_code_in_list():
+    header = ",".join(BASE_ROW)
+    data = (header + "\nBGT-009,x,y\n").encode()
+    b = process_batch(data, TODAY)
+    r = b.records[0]
+    assert r.client_code == "BGT-009" and r.status is Status.CHECK
+    assert [i.code for i in r.issues] == ["row_shape"]

@@ -26,6 +26,8 @@ def parse_csv_with_extras(data: bytes) -> tuple[list[RawRow], list[str]]:
 
     if not any(c.strip() for _, rec in records for c in rec):
         raise FileError(_NO_DATA)
+    while records and not any(c.strip() for c in records[0][1]):
+        records.pop(0)
     header = [h.strip().lower() for h in records[0][1]]
     missing = [c for c in REQUIRED_COLUMNS if c not in header]
     if missing:
@@ -42,7 +44,8 @@ def parse_csv_with_extras(data: bytes) -> tuple[list[RawRow], list[str]]:
         if not any(cells):
             continue
         if len(cells) != width:
-            rows.append(RawRow(line_no, {}, f"Dòng có {len(cells)} ô, cần {width}"))
+            rows.append(RawRow(line_no, {"client_code": rec[0].strip()} if rec else {},
+                              f"Dòng có {len(cells)} ô, cần {width}"))
             continue
         by_name = dict(zip(header, cells))
         rows.append(RawRow(line_no, {c: by_name[c] for c in REQUIRED_COLUMNS}))
