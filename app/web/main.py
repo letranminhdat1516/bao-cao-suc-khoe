@@ -17,6 +17,12 @@ STATUS_CLASS = {
 }
 
 
+def render_error(request: Request, status_code: int, title: str, message: str) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request, "error.html", {"title": title, "message": message}, status_code=status_code
+    )
+
+
 @app.get("/healthz")
 def healthz():
     return {"status": "ok"}
@@ -41,9 +47,8 @@ def clients_page(request: Request):
 
 
 @app.post("/import", response_class=HTMLResponse)
-def import_stub():
-    return HTMLResponse(
-        "<!doctype html><html lang='vi'><meta charset='utf-8'>"
-        "<title>Nhập tệp</title><p>Chức năng nhập tệp sẽ được nối ở bước sau.</p></html>",
-        status_code=501,
+def import_stub(request: Request):
+    return render_error(
+        request, 501, "Nhập tệp",
+        "Chức năng nhập tệp sẽ được nối ở bước sau.",
     )

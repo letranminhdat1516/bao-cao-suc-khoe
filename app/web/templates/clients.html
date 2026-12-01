@@ -1,17 +1,6 @@
-<!doctype html>
-<html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Danh sách khách</title>
-<style>
-.status-ready{background:#d7f0dc;color:#14532d}
-.status-missing{background:#fde2e2;color:#7f1d1d}
-.status-check{background:#fff1c2;color:#713f12}
-.badge{display:inline-block;padding:2px 8px;border-radius:10px}
-</style>
-</head>
-<body>
+{% extends "base.html" %}
+{% block title %}Danh sách khách{% endblock %}
+{% block content %}
 <h1>Danh sách khách</h1>
 {% if batch is none %}
 <p>Chưa nhập tệp nào — hãy nhập tệp CSV.</p>
@@ -36,5 +25,4 @@
 </tbody>
 </table>
 {% endif %}
-</body>
-</html>
+{% endblock %}

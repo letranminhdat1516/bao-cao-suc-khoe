@@ -36,6 +36,7 @@ def test_upload_form(client):
     assert 'accept=".csv"' in r.text
     assert "Nhập tệp" in r.text
     assert 'enctype="multipart/form-data"' in r.text and 'action="/import"' in r.text
+    assert "<nav" in r.text and 'href="/"' in r.text and 'href="/clients"' in r.text
 
 
 def test_clients_empty_state(client):
@@ -43,6 +44,7 @@ def test_clients_empty_state(client):
     assert r.status_code == 200
     assert "Danh sách khách" in r.text
     assert "Chưa nhập tệp nào — hãy nhập tệp CSV." in r.text
+    assert "<nav" in r.text and 'href="/"' in r.text and 'href="/clients"' in r.text
 
 
 def test_clients_rows_and_report_link_only_ready(client):
@@ -64,6 +66,8 @@ def test_clients_rows_and_report_link_only_ready(client):
         assert s in t
     assert "Thiếu albumin" in t and "Thiếu CRP" in t and "MCV ngoài miền" in t
     assert t.count("Xem báo cáo") == 1
+    assert t.count('href="/report/') == 1
+    assert "status-ready" in t
     assert 'href="/report/BGT-001/2026-11-20"' in t
     assert "BGT-002/2026" not in t
     assert "Trần Thị Mẫu" not in t
@@ -75,3 +79,4 @@ def test_clients_rows_and_report_link_only_ready(client):
 def test_import_stub(client):
     r = client.post("/import", files={"file": ("a.csv", b"x")})
     assert r.status_code == 501
+    assert "Quay lại" in r.text and "<nav" in r.text

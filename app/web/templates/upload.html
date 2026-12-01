@@ -1,16 +1,10 @@
-<!doctype html>
-<html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nhập tệp kết quả xét nghiệm</title>
-</head>
-<body>
+{% extends "base.html" %}
+{% block title %}Nhập tệp kết quả xét nghiệm{% endblock %}
+{% block content %}
 <h1>Nhập tệp kết quả xét nghiệm</h1>
 <form method="post" action="/import" enctype="multipart/form-data">
   <label for="file">Tệp CSV</label>
   <input type="file" id="file" name="file" accept=".csv" required>
   <button type="submit">Nhập tệp</button>
 </form>
-</body>
-</html>
+{% endblock %}
