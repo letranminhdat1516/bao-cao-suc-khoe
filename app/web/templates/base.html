@@ -4,36 +4,73 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Báo cáo sức khỏe{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;700&display=swap">
 <style>
+/* Design tokens.
+   2 colors x 3 shades: mint (900/600/100), amber (900/600/100). Neutrals: ink, gray, ground, white.
+   2 weights: 400, 700. 4 sizes: s 14px, m 16px, l 20px, xl 32px. No borders, dividers, pills or animation. */
+:root{
+  --m-900:#08654e;--m-600:#0b7d61;--m-100:#e2f5ee;
+  --a-900:#8a4b06;--a-600:#b45309;--a-100:#fdf1e1;
+  --ink:#1c2422;--gray:#55615d;--ground:#f2f4f3;--white:#fff;
+  --fs-s:.875rem;--fs-m:1rem;--fs-l:1.25rem;--fs-xl:2rem;
+  --font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;background:#f6f6f4;color:#1c1c1c}
-nav{background:#1f3a5f;padding:0 1.5rem;display:flex;align-items:center;gap:1.5rem}
-nav .brand{color:#fff;font-weight:700;padding:.75rem 0;margin-right:auto}
-nav a{color:#fff;text-decoration:none;padding:.75rem 0}
-nav a:hover{text-decoration:underline}
-main{max-width:72rem;margin:0 auto;padding:1.5rem}
-h1{font-size:1.5rem;margin:0 0 1rem}
-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d9d9d4}
-th,td{text-align:left;padding:.5rem .75rem;border-bottom:1px solid #e3e3de;vertical-align:top}
-th{background:#eef0f3;font-weight:600}
-tbody tr:nth-child(even){background:#fafaf8}
-input,button{font:inherit;border-radius:4px;border:1px solid #b9b9b3;padding:.4rem .7rem}
-button{background:#1f3a5f;color:#fff;border-color:#1f3a5f;cursor:pointer}
-a{color:#1f3a5f}
-.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:.875rem}
-.status-ready{background:#d7f0dc;color:#14532d}
-.status-missing{background:#fde7b0;color:#7a4a00}
-.status-check{background:#fde2e2;color:#8a1c1c}
-@media print{nav,.no-print{display:none}}
+body{margin:0;font-family:var(--font);font-size:var(--fs-m);font-weight:400;line-height:1.55;color:var(--ink);background:var(--ground);-webkit-font-smoothing:antialiased}
+h1,h2,h3,b,strong,th{font-weight:700}
+.top{background:var(--white)}
+.top-in{max-width:70rem;margin:0 auto;padding:0 1.5rem;height:4rem;display:flex;align-items:center;gap:1.75rem}
+.logo{display:flex;align-items:center;gap:.7rem;margin-right:auto;text-decoration:none;color:var(--ink)}
+.logo-mark{width:2.25rem;height:2.25rem;border-radius:10px;background:var(--m-600);display:grid;place-items:center;flex:none}
+.logo b{display:block;font-size:var(--fs-m);line-height:1.2}
+.logo small{display:block;color:var(--gray);font-size:var(--fs-s);line-height:1.2}
+.top a.link{color:var(--gray);text-decoration:none}
+.top a.link:hover{color:var(--ink)}
+.top a.link.active{color:var(--m-900);font-weight:700}
+a:focus-visible,button:focus-visible,.drop:focus-within{outline:3px solid var(--m-600);outline-offset:3px}
+main{max-width:70rem;margin:0 auto;padding:2.5rem 1.5rem 4rem}
+h1{font-size:var(--fs-xl);line-height:1.2;margin:0 0 .5rem}
+.lede{color:var(--gray);margin:0;max-width:40rem}
+.micro{display:block;color:var(--gray);font-size:var(--fs-s);line-height:1.45;margin-top:.5rem}
+.panel{background:var(--white);border-radius:14px}
+.ico{width:2.5rem;height:2.5rem;border-radius:50%;display:grid;place-items:center;flex:none}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:.8rem 1rem;vertical-align:top;border:0}
+th{color:var(--gray);font-size:var(--fs-s);white-space:nowrap}
+tbody tr:nth-child(odd){background:var(--ground)}
+button,.btn{font:inherit;font-weight:700;display:inline-flex;align-items:center;gap:.5rem;background:var(--m-600);color:var(--white);border:0;border-radius:10px;padding:.7rem 1.25rem;cursor:pointer;text-decoration:none;white-space:nowrap}
+button:hover,.btn:hover{background:var(--m-900)}
+.btn-soft{background:var(--m-100);color:var(--m-900)}
+.btn-soft:hover{background:var(--m-100);color:var(--ink)}
+.btn-sm{padding:.45rem .85rem;font-size:var(--fs-s);border-radius:8px}
+a{color:var(--m-900)}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-weight:700;font-size:var(--fs-s);white-space:nowrap}
+.badge svg{flex:none}
+.status-ready{color:var(--m-900)}
+.status-missing{color:var(--a-900)}
+.status-check{color:var(--a-900)}
+.note{display:block;border-radius:10px;padding:.8rem 1rem;margin:0 0 1rem;background:var(--a-100);color:var(--a-900)}
+@media (max-width:680px){
+  .top-in{padding:0 1rem;gap:1rem}.logo small{display:none}
+  main{padding:1.5rem 1rem 3rem}
+}
+@media print{.top,.no-print{display:none!important}body{background:var(--white)}}
 </style>
 {% block head_extra %}{% endblock %}
 </head>
 <body>
-<nav>
-  <span class="brand">Báo cáo sức khỏe</span>
-  <a href="/">Nhập tệp</a>
-  <a href="/clients">Danh sách khách</a>
-</nav>
+{% set path = request.url.path if request else "" %}
+<header class="top"><nav class="top-in" aria-label="Điều hướng chính">
+  <a class="logo" href="/">
+    <span class="logo-mark"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#fff"/></svg></span>
+    <span><b>Báo cáo sức khỏe</b><small>Xét nghiệm máu, tuổi sinh học</small></span>
+  </a>
+  <a class="link{% if path == '/' %} active{% endif %}" href="/">Nhập tệp</a>
+  <a class="link{% if path.startswith('/clients') %} active{% endif %}" href="/clients">Danh sách khách</a>
+</nav></header>
 <main>
 {% block content %}{% endblock %}
 </main>

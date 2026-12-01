@@ -27,7 +27,7 @@ _CALC_ISSUE = Issue(
     Severity.INVALID,
     "calc_error",
     None,
-    "Không tính được tuổi sinh học từ các giá trị này — cần kiểm tra lại số liệu.",
+    "Không tính được tuổi sinh học từ các giá trị này, cần kiểm tra lại số liệu.",
 )
 
 
@@ -71,7 +71,7 @@ def _build_record(g: Group, today: date) -> Record:
                 shown = f"{age:.1f}".replace(".", ",")
                 rec.issues.append(Issue(
                     Severity.INVALID, "age_implausible", "dob",
-                    f"Tuổi tính từ ngày sinh ({shown}) bất thường — kiểm tra lại ngày sinh"))
+                    f"Tuổi tính từ ngày sinh ({shown}) bất thường, kiểm tra lại ngày sinh"))
                 rec.status = Status.CHECK
                 return rec
             rec.bio_age = bio_age(
@@ -100,7 +100,7 @@ def process_batch(data: bytes, today: date) -> Batch:
     notes = []
     extras = [x for x in extras if x]
     if extras:
-        notes.append(f"Tệp có cột không dùng đến: {', '.join(extras)} — đã bỏ qua.")
+        notes.append(f"Tệp có cột không dùng đến: {', '.join(extras)}. Đã bỏ qua.")
     counts = dict(Counter(r.status.name for r in records))
     logger.info("import: %d dòng, %d hồ sơ, %s", len(rows), len(records), counts)
     return Batch(imported_at=now, records=records, notes=notes)

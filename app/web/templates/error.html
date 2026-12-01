@@ -1,7 +1,14 @@
 {% extends "base.html" %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<h1>{{ title }}</h1>
-<p>{{ message }}</p>
-<p><a href="/clients">Quay lại danh sách khách</a> · <a href="/">Nhập tệp khác</a></p>
+<div class="panel" style="max-width:38rem;margin:2rem auto 0;padding:2rem;text-align:center">
+  <div class="ico" style="width:3.5rem;height:3.5rem;background:var(--a-100);color:var(--a-900);margin:0 auto 1rem"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.01"/></svg></div>
+  <h1>{{ title }}</h1>
+  <p style="color:var(--gray);white-space:pre-line;margin:0">{{ message }}</p>
+  <p style="display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center;margin:1.5rem 0 0">
+    <a class="btn" href="/clients">Quay lại danh sách khách</a>
+    <a class="btn btn-soft" href="/">Nhập tệp khác</a>
+  </p>
+  <small class="micro">Dữ liệu của lần nhập tệp thành công gần nhất vẫn được giữ.</small>
+</div>
 {% endblock %}

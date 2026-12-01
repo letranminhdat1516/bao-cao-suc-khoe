@@ -1,28 +1,88 @@
 {% extends "base.html" %}
+{% macro icon(cls, size=14) -%}
+{%- if cls == 'status-ready' -%}<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+{%- elif cls == 'status-missing' -%}<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>
+{%- else -%}<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.01"/></svg>
+{%- endif -%}
+{%- endmacro %}
+{% set hint = {'status-ready': 'In được báo cáo một trang A4', 'status-missing': 'Còn ô trống trong tệp', 'status-check': 'Số liệu nghi sai hoặc mâu thuẫn'} %}
 {% block title %}Danh sách khách{% endblock %}
+{% block head_extra %}
+<style>
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.75rem}
+.head h1{margin:0}
+.head .micro{margin-top:.25rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.75rem}
+.stat{display:flex;align-items:flex-start;gap:.9rem;padding:1.1rem 1.2rem}
+.stat .n{display:block;font-size:var(--fs-l);font-weight:700;line-height:1.3}
+.stat .l{display:block;font-weight:700}
+.stat .micro{margin-top:.15rem}
+.stat.total .ico,.stat.status-ready .ico{background:var(--m-100);color:var(--m-900)}
+.stat.status-missing .ico,.stat.status-check .ico{background:var(--a-100);color:var(--a-900)}
+.stat.status-ready,.stat.status-missing,.stat.status-check{color:var(--ink)}
+.list{padding:.5rem}
+.list td.code{font-weight:700;white-space:nowrap}
+.list td.date{white-space:nowrap;color:var(--gray);font-variant-numeric:tabular-nums}
+.list td.reason div+div{margin-top:.2rem}
+.list td.reason .sub{color:var(--gray)}
+.list td.act{text-align:right;width:1%}
+.list tbody tr td:first-child{border-radius:8px 0 0 8px}
+.list tbody tr td:last-child{border-radius:0 8px 8px 0}
+.caption{padding:.25rem 1rem .5rem}
+.empty{padding:3rem 1.5rem;text-align:center}
+.empty .ico{width:3.5rem;height:3.5rem;background:var(--m-100);margin:0 auto 1rem}
+.empty p{color:var(--gray);margin:0 0 1.25rem}
+@media (max-width:860px){.stats{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:680px){
+  .list thead{display:none}
+  .list tr{display:grid;grid-template-columns:1fr auto;padding:.75rem 1rem;border-radius:8px}
+  .list td{padding:.15rem 0}
+  .list td.reason,.list td.act{grid-column:1/-1}
+  .list td.act{text-align:left;width:auto;padding-top:.5rem}
+}
+</style>
+{% endblock %}
 {% block content %}
-<h1>Danh sách khách</h1>
+<div class="head">
+  <div><h1>Danh sách khách</h1>
+  {% if batch is not none and not batch.file_error %}<small class="micro">Tệp nhập lúc {{ batch.imported_at.strftime('%H:%M, %d/%m/%Y') }}. Nhập tệp mới sẽ thay danh sách này.</small>{% endif %}</div>
+  <a class="btn btn-soft no-print" href="/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Nhập tệp khác</a>
+</div>
 {% if batch is none %}
-<p>Chưa nhập tệp nào — hãy nhập tệp CSV.</p>
+<div class="panel empty">
+  <div class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0b7d61" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div>
+  <p>Chưa nhập tệp nào. Hãy nhập tệp CSV.</p>
+  <a class="btn" href="/">Nhập tệp</a>
+  <small class="micro">Danh sách sẽ hiện trạng thái của từng khách sau khi nhập.</small>
+</div>
 {% else %}
-{% if batch.file_error %}<p>{{ batch.file_error }}</p>{% endif %}
-{% for n in batch.notes %}<p>{{ n }}</p>{% endfor %}
+{% if batch.file_error %}<p class="note">{{ batch.file_error }}</p>{% endif %}
+{% for n in batch.notes %}<p class="note">{{ n }}</p>{% endfor %}
+<div class="stats">
+  <div class="panel stat total"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span><span><span class="n">{{ batch.records|length }}</span><span class="l">Hồ sơ</span><small class="micro">Mỗi khách, mỗi ngày lấy mẫu</small></span></div>
+  {% for st, cls in status_class.items() %}
+  <div class="panel stat {{ cls }}"><span class="ico">{{ icon(cls, 18) }}</span><span><span class="n">{{ batch.records|selectattr('status', 'equalto', st)|list|length }}</span><span class="l">{{ st.value }}</span><small class="micro">{{ hint[cls] }}</small></span></div>
+  {% endfor %}
+</div>
+<div class="panel list">
 <table>
 <thead><tr><th>Mã khách</th><th>Ngày lấy mẫu</th><th>Trạng thái</th><th>Lý do</th><th></th></tr></thead>
 <tbody>
 {% for r in batch.records %}
 <tr>
-  <td>{% if r.client_code %}{{ r.client_code }}{% endif %}{% if not r.client_code or r.issues|selectattr('code', 'equalto', 'row_shape')|list %} (dòng {{ r.line_numbers|join(', ') }}){% endif %}</td>
-  <td>{{ r.sample_date }}</td>
-  <td><span class="badge {{ status_class[r.status] }}">{{ r.status.value }}</span></td>
-  <td>
+  <td class="code">{% if r.client_code %}{{ r.client_code }}{% endif %}{% if not r.client_code or r.issues|selectattr('code', 'equalto', 'row_shape')|list %} (dòng {{ r.line_numbers|join(', ') }}){% endif %}</td>
+  <td class="date">{{ r.sample_date }}</td>
+  <td><span class="badge {{ status_class[r.status] }}">{{ icon(status_class[r.status]) }}{{ r.status.value }}</span></td>
+  <td class="reason">
     {% for i in r.issues %}<div>{{ i.message }}</div>{% endfor %}
-    {% for n in r.notes %}<div><em>{{ n }}</em></div>{% endfor %}
+    {% for n in r.notes %}<div class="sub">{{ n }}</div>{% endfor %}
   </td>
-  <td>{% if r.status == READY %}<a href="/report/{{ r.client_code|urlencode }}/{{ r.sample_date|urlencode }}">Xem báo cáo</a>{% endif %}</td>
+  <td class="act">{% if r.status == READY %}<a class="btn btn-sm" href="/report/{{ r.client_code|urlencode }}/{{ r.sample_date|urlencode }}">Xem báo cáo</a>{% endif %}</td>
 </tr>
 {% endfor %}
 </tbody>
 </table>
+<small class="micro caption">Chỉ hồ sơ Sẵn sàng mới có báo cáo. Lý do ghi rõ từng chỉ số cần bổ sung hoặc xem lại.</small>
+</div>
 {% endif %}
 {% endblock %}

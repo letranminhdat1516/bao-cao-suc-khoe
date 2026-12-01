@@ -28,7 +28,7 @@ def test_identical_rows_merged_with_note():
     assert len(groups) == 1
     g = groups[0]
     assert len(g.rows) == 1 and g.issues == []
-    assert g.notes == ["Có 2 dòng trùng y hệt trong tệp (dòng 3, 9) — đã gộp."]
+    assert g.notes == ["Có 2 dòng trùng y hệt trong tệp (dòng 3, 9), đã gộp."]
 
 
 def test_same_client_two_dates_two_groups():

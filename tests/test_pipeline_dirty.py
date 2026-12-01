@@ -51,7 +51,7 @@ def test_extra_columns_note():
     csv[0] += ",note,x"
     csv[1] += ",hi,1"
     b = process_batch("\n".join(csv).encode(), TODAY)
-    assert b.notes == ["Tệp có cột không dùng đến: note, x — đã bỏ qua."]
+    assert b.notes == ["Tệp có cột không dùng đến: note, x. Đã bỏ qua."]
 
 
 def test_missing_and_invalid_lists_both():
@@ -82,7 +82,7 @@ def test_calc_error():
     r = process_batch(make_csv([row]), TODAY).records[0]
     assert r.status == Status.CHECK
     [i] = [i for i in r.issues if i.code == "calc_error"]
-    assert i.message == ("Không tính được tuổi sinh học từ các giá trị này — "
+    assert i.message == ("Không tính được tuổi sinh học từ các giá trị này, "
                          "cần kiểm tra lại số liệu.")
     assert r.bio_age is None and r.flags == []
 

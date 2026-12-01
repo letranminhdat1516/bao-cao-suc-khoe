@@ -66,5 +66,8 @@ def test_report_004_has_three_flags(client):
 def test_no_font_size_below_12pt(client):
     import re
     text = client.get(_ready_urls()[0]).text
-    sizes = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)pt", text)]
+    sizes = [float(x) for x in re.findall(r"font-size:\s*(\d+(?:\.\d+)?)pt", text)]
     assert sizes and all(x >= 12 for x in sizes)
+    # the report block must not size text in other units (px/rem/em) that could go below 12pt
+    report_css = text.split("@page", 1)[1].split("</style>", 1)[0]
+    assert not re.search(r"font-size:\s*[\d.]+(px|rem|em)\b", report_css)

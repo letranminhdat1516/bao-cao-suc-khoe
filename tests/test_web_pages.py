@@ -43,7 +43,7 @@ def test_clients_empty_state(client):
     r = client.get("/clients")
     assert r.status_code == 200
     assert "Danh sách khách" in r.text
-    assert "Chưa nhập tệp nào — hãy nhập tệp CSV." in r.text
+    assert "Chưa nhập tệp nào. Hãy nhập tệp CSV." in r.text
     assert "<nav" in r.text and 'href="/"' in r.text and 'href="/clients"' in r.text
 
 

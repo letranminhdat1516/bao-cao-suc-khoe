@@ -27,7 +27,7 @@ def _dedupe(rows: list[RawRow]) -> tuple[list[RawRow], list[str]]:
     for r in rows:
         buckets.setdefault(tuple(sorted(r.cells.items())), []).append(r)
     notes = [
-        f"Có {len(b)} dòng trùng y hệt trong tệp (dòng {_lines(b)}) — đã gộp."
+        f"Có {len(b)} dòng trùng y hệt trong tệp (dòng {_lines(b)}), đã gộp."
         for b in buckets.values()
         if len(b) > 1
     ]

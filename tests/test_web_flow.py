@@ -32,7 +32,7 @@ def test_upload_sample_then_list(client):
     r = upload(client, SAMPLE)
     assert r.status_code == 303 and r.headers["location"] == "/clients"
     page = client.get("/clients").text
-    assert page.count("<tr>") - 1 == 7  # header row excluded
+    assert page.count('<td class="code">') == 7  # one row per record
     assert page.count("Xem báo cáo") == 3
 
 
