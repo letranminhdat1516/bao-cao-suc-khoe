@@ -21,8 +21,10 @@ _MAGIC = [
 ]
 
 
-def _reject_binary(data: bytes) -> None:
-    """A wrong file (PDF, Excel, image...) must be named as such, not blamed on the encoding."""
+def reject_non_csv(data: bytes) -> None:
+    """Raise FileError naming the problem when the bytes are clearly not a CSV (PDF, Excel, image, UTF-16...).
+
+    Only looks at the first bytes, so callers can run it before any size check."""
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         raise FileError("Tệp CSV đang lưu ở mã UTF-16. Hãy lưu lại tệp dạng CSV UTF-8 rồi nhập lại.")
     for magic, kind in _MAGIC:
@@ -33,7 +35,7 @@ def _reject_binary(data: bytes) -> None:
 
 
 def parse_csv_with_extras(data: bytes) -> tuple[list[RawRow], list[str]]:
-    _reject_binary(data)
+    reject_non_csv(data)
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:

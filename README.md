@@ -31,7 +31,7 @@ Cần Python >= 3.11. `run.sh` chọn python3.13/3.12/3.11/python3 đầu tiên 
 
 ## Chạy test
 ```
-.venv/bin/pytest   # 160 test
+.venv/bin/pytest   # 162 test
 ```
 `.venv` do `run.sh` tạo ở lần chạy đầu; hoặc tự tạo: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
 
@@ -64,17 +64,17 @@ Cần Google Chrome. Script chạy server tạm ở cổng 8011, nhập `data/la
 ## Truy vết yêu cầu (Must)
 
 Bằng chứng chạy ngày 02/12/2026 trên nhánh `feat/app`:
-- `.venv/bin/pytest -q` → **160 passed**.
+- `.venv/bin/pytest -q` → **162 passed**.
 - `scripts/e2e_sample.py` → tệp mẫu đúng 7 trạng thái; 001 = 48,4 / 003 = 41,0 / 004 = 86,4 (3 cờ); `/report/BGT-002/...` → 404.
 - `scripts/e2e_hidden.py` → **39 checks, 0 failed**.
 - `scripts/make_pdfs.sh` → 3 PDF, mỗi bản 1 trang.
-- Clone sạch → `./run.sh` lên (tự chọn cổng 8001 vì 8000 bận), `/healthz` ok, nhập tệp mẫu 303, pytest trong clone 160 passed.
+- Clone sạch → `./run.sh` lên (tự chọn cổng 8001 vì 8000 bận), `/healthz` ok, nhập tệp mẫu 303, pytest trong clone 160 passed (trước bản sửa PDF lớn).
 - Trình duyệt thật (Chrome): chọn `BGT-001.pdf` → "Tệp này không phải tệp CSV kết quả xét nghiệm (có vẻ là tệp PDF)…"; chọn `lab_batch.csv` → danh sách 7 hồ sơ.
 
 | ID | Nội dung | Code | Test / bằng chứng | Trạng thái |
 |---|---|---|---|---|
 | R1 | Đọc CSV bền (BOM, CRLF, khoảng trắng, dòng trống, header hoa/thường) | `app/rules/parse.py` | `test_parse.py` (bom_crlf, blank_lines, header_case), `test_pipeline_dirty.py::test_dirty_bom_crlf_same_as_sample`; e2e_hidden gửi BOM+CRLF+header viết hoa có khoảng trắng | ✅ |
-| R2 | Tệp sai báo bằng lời đúng loại lỗi | `app/rules/parse.py`, `app/web/main.py` | `test_parse.py` (missing_column, binary_file_says_not_csv ×5, utf16, unrelated_csv, not_utf8), `test_web_flow.py` (validation_error_is_html, empty_file_with_name); Chrome với PDF | ✅ |
+| R2 | Tệp sai báo bằng lời đúng loại lỗi (kiểm loại tệp trước kích thước) | `app/rules/parse.py`, `app/web/main.py` | `test_web_flow.py::test_big_pdf_says_not_csv_not_too_big`; `test_parse.py` (missing_column, binary_file_says_not_csv ×5, utf16, unrelated_csv, not_utf8), `test_web_flow.py` (validation_error_is_html, empty_file_with_name); Chrome với PDF | ✅ |
 | R3 | Ô trống = Thiếu dữ liệu | `app/rules/validate.py` | `test_validate.py::test_empty_rdw_missing`; e2e_hidden H21, H22, H26, H29 | ✅ |
 | R4 | Giá trị không phải số → Cần kiểm tra lại, trích nguyên văn | `app/rules/validate.py` | `test_validate.py` (less_than, not_a_number, non_ascii_digits); e2e_hidden H27 `32,5`, H28 `>130`, H36 `5.2.1`, H37 `1e3` | ✅ |
 | R5 | Nhận đơn vị (hoa/thường, khoảng trắng, µ/μ) | `app/rules/spec.py`, `validate.py` | `test_spec.py::test_normalize_unit`, `test_validate.py` unit tests; e2e_hidden H05–H07, H19 `mg%`, H20 trống | ✅ |

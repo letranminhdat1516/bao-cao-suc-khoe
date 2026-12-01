@@ -11,7 +11,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.logging_setup import setup_logging
 from app.report.texts import BIO_AGE_LABEL
 from app.report.view import build_report_view
-from app.rules.models import Status
+from app.rules.models import FileError, Status
+from app.rules.parse import reject_non_csv
 from app.rules.pipeline import process_batch
 from app.web import store
 
@@ -66,6 +67,10 @@ async def import_file(request: Request, file: UploadFile | None = File(default=N
     if not data:
         return render_error(request, 400, "Tệp rỗng",
                             "Tệp không có nội dung. Hãy chọn đúng tệp CSV.")
+    try:
+        reject_non_csv(data[:4096])  # wrong file type beats "too big": say what is actually wrong
+    except FileError as e:
+        return render_error(request, 400, "Không đọc được tệp", str(e))
     if len(data) > MAX_BYTES:
         return render_error(request, 400, "Tệp quá lớn",
                             "Tệp lớn hơn 1 MB. Hãy chọn tệp CSV nhỏ hơn.")

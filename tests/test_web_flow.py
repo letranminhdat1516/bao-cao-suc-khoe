@@ -118,3 +118,18 @@ def test_shape_error_row_list_shows_code_and_line(client):
     upload(client, data)
     text = client.get("/clients").text
     assert "BGT-009" in text and "(dòng 3)" in text
+
+
+def test_big_pdf_says_not_csv_not_too_big(client):
+    # Regression: a >1 MB PDF used to get "Tệp quá lớn", hiding the real problem (wrong file type).
+    data = b"%PDF-1.7\n" + b"\x00\x01" * 800_000
+    r = upload(client, data, name="ket-qua.pdf")
+    assert r.status_code == 400
+    assert "không phải tệp CSV" in r.text and "có vẻ là tệp PDF" in r.text
+    assert "Tệp quá lớn" not in r.text
+
+
+def test_big_text_csv_still_too_big(client):
+    data = b"a," * 600_000
+    r = upload(client, data)
+    assert r.status_code == 400 and "Tệp quá lớn" in r.text
