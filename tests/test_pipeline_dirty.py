@@ -1,0 +1,63 @@
+from datetime import date
+from pathlib import Path
+
+from app.rules.models import Status
+from app.rules.pipeline import process_batch
+from tests.helpers import BASE_ROW, make_csv
+
+TODAY = date(2026, 12, 1)
+FX = Path(__file__).parent / "fixtures"
+DATA = (Path(__file__).resolve().parent.parent / "data" / "lab_batch.csv").read_bytes()
+
+
+def load(name):
+    return process_batch((FX / name).read_bytes(), TODAY)
+
+
+def test_dirty_bom_crlf_same_as_sample():
+    a, b = process_batch(DATA, TODAY), load("dirty_bom_crlf.csv")
+    assert b.file_error is None
+    assert [(r.client_code, r.status, r.bio_age) for r in a.records] == [
+        (r.client_code, r.status, r.bio_age) for r in b.records
+    ]
+
+
+def test_two_dates_two_records():
+    b = load("two_dates.csv")
+    assert [(r.client_code, r.sample_date, r.status) for r in b.records] == [
+        ("BGT-001", "2026-11-20", Status.READY), ("BGT-001", "2026-11-22", Status.READY)]
+
+
+def test_identical_dup_merged():
+    b = load("identical_dup.csv")
+    assert len(b.records) == 1 and b.records[0].status == Status.READY
+    assert b.records[0].notes
+
+
+def test_identity_conflict():
+    b = load("identity_conflict.csv")
+    assert len(b.records) == 2
+    assert all(r.status == Status.CHECK for r in b.records)
+    assert all(any(i.code == "identity_conflict" for i in r.issues) for r in b.records)
+
+
+def test_file_error_batch():
+    b = process_batch(b"", TODAY)
+    assert b.records == [] and b.file_error
+
+
+def test_extra_columns_note():
+    csv = make_csv([BASE_ROW]).decode().split("\n")
+    csv[0] += ",note,x"
+    csv[1] += ",hi,1"
+    b = process_batch("\n".join(csv).encode(), TODAY)
+    assert b.notes == ["Tệp có cột không dùng đến: note, x — đã bỏ qua."]
+
+
+def test_missing_and_invalid_lists_both():
+    row = {**BASE_ROW, "rdw_pct": "", "glucose": "52"}
+    r = process_batch(make_csv([row]), TODAY).records[0]
+    assert r.status == Status.CHECK
+    codes = {(i.code, i.field) for i in r.issues}
+    assert ("missing_value", "rdw_pct") in codes and ("out_of_range", "glucose") in codes
+    assert r.bio_age is None
