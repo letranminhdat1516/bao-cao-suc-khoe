@@ -209,3 +209,11 @@ def test_creatinine_mg_dl_happy():
     m, issues = run(creatinine="1.1", creatinine_unit="mg/dL")
     assert issues == []
     assert m["creatinine"].value == D("97.262")
+
+
+def test_huge_converted_value_does_not_crash():
+    _, issues = run(glucose="1" + "0" * 30, glucose_unit="mg/dL")
+    assert codes(issues) == ["out_of_range"]
+    assert "E+" not in issues[0].message
+    _, issues = run(glucose="1" + "0" * 30, glucose_unit="mmol/L")
+    assert "E+" not in issues[0].message

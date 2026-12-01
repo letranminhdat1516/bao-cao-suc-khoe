@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
-from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal, InvalidOperation
 
 from app.rules.models import Issue, Measurement, RawRow, Severity
 from app.rules.spec import INDICATORS, accepted_units, convert, normalize_unit
@@ -14,7 +14,10 @@ _DATE_LABELS = {"dob": "Ngày sinh", "sample_date": "Ngày lấy mẫu"}
 
 def _fmt(d: Decimal) -> str:
     """Số kiểu Việt Nam: dấu phẩy, không số 0 thừa (chỉ để hiển thị)."""
-    return format(d.normalize(), "f").replace(".", ",")
+    s = format(d, "f")
+    if "." in s:
+        s = s.rstrip("0").rstrip(".")
+    return s.replace(".", ",")
 
 
 def _fmt_outside(value: Decimal, low: Decimal, high: Decimal) -> str:
@@ -90,8 +93,12 @@ def validate_row(row: RawRow, today: date) -> tuple[dict[str, Measurement], list
         value = convert(ind, orig, raw_unit or None)
         if not (ind.low <= value <= ind.high):
             if ind.unit_col is not None and normalize_unit(raw_unit) != normalize_unit(ind.unit):
-                shown = (f"{_fmt_outside(value, ind.low, ind.high)} {ind.unit}"
-                         f" (gốc {raw.replace('.', ',')} {raw_unit})")
+                try:
+                    conv = _fmt_outside(value, ind.low, ind.high)
+                except InvalidOperation:
+                    conv = None
+                orig = f"{raw.replace('.', ',')} {raw_unit}"
+                shown = f"{conv} {ind.unit} (gốc {orig})" if conv is not None else orig
             else:
                 shown = f"{raw.replace('.', ',')} {ind.unit}".rstrip()
             issues.append(Issue(Severity.INVALID, "out_of_range", ind.key,
