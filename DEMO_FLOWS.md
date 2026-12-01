@@ -17,7 +17,7 @@ URL: `/clients`
 2. BGT-005 row → '<0.2' không phải số (R4)
 3. BGT-006 row → Thiếu RDW (R3)
 4. BGT-007 row → Glucose 52 ngoài miền (R7)
-5. BGT-003 row → CRP mg/dL đã quy đổi, Sẵn sàng (R6)
+5. Mở trang báo cáo `/report/BGT-003/2026-11-22` → hàng CRP hiện "4 mg/L" (tệp ghi 0,4 mg/dL, đã quy đổi) (R6)
 
 ## Flow 3 — Báo cáo & in
 URL: `/report/BGT-004/2026-11-22`

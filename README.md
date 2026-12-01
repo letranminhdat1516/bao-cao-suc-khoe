@@ -8,11 +8,11 @@ Toàn bộ dữ liệu trong `data/` là dữ liệu giả.
 ```
 ./run.sh
 ```
-Mở http://127.0.0.1:8000 (cần Python >= 3.11). Lần đầu `run.sh` tự tạo `.venv` và cài thư viện. Không đăng nhập; server chỉ nghe 127.0.0.1; dữ liệu giữ trong bộ nhớ (chỉ lần nhập gần nhất, khởi động lại là mất).
+Mở http://127.0.0.1:8000 (cần Python >= 3.11; `run.sh` chọn python3.13/3.12/3.11/python3 đầu tiên đủ phiên bản, không có thì báo "Cần Python 3.11 trở lên"). Lần đầu `run.sh` tự tạo `.venv` và cài thư viện. Không đăng nhập; server chỉ nghe 127.0.0.1; dữ liệu giữ trong bộ nhớ (chỉ lần nhập gần nhất, khởi động lại là mất).
 
 ## Chạy test
 ```
-.venv/bin/pytest
+.venv/bin/pytest   # 152 test
 ```
 `.venv` do `run.sh` tạo ở lần chạy đầu; hoặc tự tạo: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
 
@@ -27,10 +27,11 @@ Cần Google Chrome. Script chạy server tạm ở cổng 8011, nhập `data/la
 
 ## Quy tắc phân loại
 - Có lỗi "kiểm tra lại" thì **Cần kiểm tra lại**; không thì có ô thiếu thì **Thiếu dữ liệu**; không thì **Sẵn sàng**. Luôn liệt kê đủ mọi lý do.
-- Ô trống (9 chỉ số, ngày sinh, ngày lấy mẫu) = thiếu.
+- Ô trống (9 chỉ số, Họ tên, Giới tính, ngày sinh, ngày lấy mẫu) = **Thiếu dữ liệu**.
 - Giá trị không phải số dương (`<0.2`, chữ, `5,2`, số âm), đơn vị lạ hoặc thiếu đơn vị = cần kiểm tra lại.
 - Đơn vị không phân biệt hoa/thường, `umol/L` = `µmol/L`; quy đổi về đơn vị chuẩn rồi mới kiểm miền hợp lý (tính cả hai đầu).
-- Ngày sai định dạng, không tồn tại, lấy máu trước ngày sinh hoặc sau ngày nhập tệp; mã khách trống; giới tính không phải F/M = cần kiểm tra lại.
+- Ngày sai định dạng, không tồn tại, lấy máu trước ngày sinh hoặc sau ngày nhập tệp; mã khách trống; giới tính có nhưng không phải F/M = cần kiểm tra lại.
+- Tuổi tính từ ngày sinh ngoài 18–120, hoặc tuổi sinh học tính ra ≤ 0 = cần kiểm tra lại (không in tuổi sinh học).
 - Trùng (mã, ngày) mà khác nhau ở bất kỳ ô nào = cần kiểm tra lại; trùng y hệt thì gộp một và ghi chú. Cùng mã khác họ tên/ngày sinh/giới = cần kiểm tra lại.
 - Cờ: albumin < 35, glucose >= 7,0, CRP > 5, RDW >= 14,5 (trên giá trị đã quy đổi).
 

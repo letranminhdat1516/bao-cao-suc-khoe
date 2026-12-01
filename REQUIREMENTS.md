@@ -69,9 +69,10 @@ Nguyên tắc gốc (§4.1): **không bịa, không tự sửa số liệu; khi 
 
 ## Open questions / assumptions
 - **Q1 (R11)** Hai dòng giống hệt nhau từng ô: giả định **gộp làm một** + ghi chú, vì không có số nào bị chọn hay sửa. Phương án khác: cũng đưa về Cần kiểm tra lại.
-- **Q2 (R9)** `sex` không phải F/M (vd. trống, "Nam"): giả định **Cần kiểm tra lại** dù công thức không dùng giới — vì cột được định nghĩa là F/M.
+- **Q2 (R9)** `sex` có giá trị nhưng không phải F/M (vd. "Nam"): giả định **Cần kiểm tra lại** (trống = Thiếu dữ liệu) dù công thức không dùng giới — vì cột được định nghĩa là F/M.
 - **Q3 (R4)** `<0.2`: giả định **Cần kiểm tra lại** (có giá trị nhưng không dùng được), không phải "Thiếu dữ liệu".
 - **Q4 (R8)** "Ngày lấy máu ở tương lai" so với ngày nhập tệp → Cần kiểm tra lại.
 - **Q5 (R28)** Có làm màn hình bác sĩ + nút Duyệt không? Giả định: chỉ làm sau khi mọi Must xong.
 - **A1** Stack: Python + FastAPI + Jinja2 (đề khuyến khích Python/FastAPI).
 - **A2** Một client có thể có nhiều lần xét nghiệm khác ngày → mỗi (mã, ngày) là một hồ sơ riêng.
+- **A3** Tuổi tính từ ngày sinh nằm ngoài 18–120, hoặc tuổi sinh học tính ra ≤ 0, coi là số liệu đáng ngờ → **Cần kiểm tra lại** (không in tuổi sinh học).
