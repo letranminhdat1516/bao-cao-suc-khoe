@@ -53,10 +53,14 @@ def validate_row(row: RawRow, today: date) -> tuple[dict[str, Measurement], list
 
     if not c.get("client_code"):
         issues.append(Issue(Severity.INVALID, "code_missing", "client_code", "Thiếu mã khách hàng"))
+    if not c.get("full_name"):
+        issues.append(Issue(Severity.MISSING, "missing_value", "full_name", "Thiếu Họ tên"))
     sex = c.get("sex", "")
-    if sex not in ("F", "M"):
+    if not sex:
+        issues.append(Issue(Severity.MISSING, "missing_value", "sex", "Thiếu Giới tính"))
+    elif sex not in ("F", "M"):
         issues.append(Issue(Severity.INVALID, "sex_invalid", "sex",
-                            f"Giới tính '{sex}' không hợp lệ, chỉ nhận F hoặc M"))
+                            f"Giới tính '{sex}' không hợp lệ (chỉ nhận F hoặc M)"))
 
     dob = _parse_date(c.get("dob", ""), "dob", issues)
     sample = _parse_date(c.get("sample_date", ""), "sample_date", issues)
@@ -73,6 +77,11 @@ def validate_row(row: RawRow, today: date) -> tuple[dict[str, Measurement], list
         raw = c.get(ind.key, "")
         if not raw:
             issues.append(Issue(Severity.MISSING, "missing_value", ind.key, f"Thiếu {ind.label}"))
+            if ind.unit_col is not None:
+                bad_unit = c.get(ind.unit_col, "")
+                if bad_unit and normalize_unit(bad_unit) not in accepted_units(ind):
+                    issues.append(Issue(Severity.INVALID, "unit_unknown", ind.unit_col,
+                                        f"{ind.label}: đơn vị '{bad_unit}' không được nhận"))
             continue
         if not _NUM.match(raw):
             issues.append(Issue(Severity.INVALID, "not_a_number", ind.key,

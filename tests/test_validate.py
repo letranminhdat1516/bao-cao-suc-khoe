@@ -147,7 +147,7 @@ def test_date_missing():
     assert "Ngày sinh" in issues[0].message
 
 
-@pytest.mark.parametrize("s", ["", "Nam", "f"])
+@pytest.mark.parametrize("s", ["Nam", "f"])
 def test_sex_invalid(s):
     _, issues = run(sex=s)
     assert codes(issues) == ["sex_invalid"]
@@ -217,3 +217,36 @@ def test_huge_converted_value_does_not_crash():
     assert "E+" not in issues[0].message
     _, issues = run(glucose="1" + "0" * 30, glucose_unit="mmol/L")
     assert "E+" not in issues[0].message
+
+
+def test_blank_name_is_missing():
+    _, issues = run(full_name="  ")
+    assert [(i.severity, i.code, i.field, i.message) for i in issues] == [
+        (Severity.MISSING, "missing_value", "full_name", "Thiếu Họ tên")]
+
+
+def test_blank_sex_is_missing():
+    _, issues = run(sex="")
+    assert [(i.severity, i.code, i.field, i.message) for i in issues] == [
+        (Severity.MISSING, "missing_value", "sex", "Thiếu Giới tính")]
+
+
+def test_bad_sex_message_never_empty_quotes():
+    _, issues = run(sex="Nam")
+    assert issues[0].message == "Giới tính 'Nam' không hợp lệ (chỉ nhận F hoặc M)"
+
+
+def test_blank_value_with_bad_unit_reports_both():
+    m, issues = run(glucose="", glucose_unit="xyz")
+    assert "glucose" not in m
+    assert sorted(codes(issues)) == ["missing_value", "unit_unknown"]
+
+
+def test_blank_value_blank_unit_only_missing():
+    _, issues = run(glucose="", glucose_unit="")
+    assert codes(issues) == ["missing_value"]
+
+
+def test_blank_value_good_unit_only_missing():
+    _, issues = run(glucose="")
+    assert codes(issues) == ["missing_value"]
