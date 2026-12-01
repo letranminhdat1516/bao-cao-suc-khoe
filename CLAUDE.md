@@ -1,11 +1,12 @@
 # Project context (fill in after /dev-init; the /dev-* commands read this)
-- Goal / brief: <path to brief, ticket or RFP>
-- Time budget: <e.g. 150 min total; build phase ends at minute 125> (or "none")
-- Must-show in the demo: <the flows a reviewer must see>
-- Quality metric (if any): <e.g. agreement vs reference scores, latency, accuracy>
-- Ship target: <e.g. private GitHub repo; PR to main; deploy>
-- Reviewers / share with: <names or emails>  (never invite or send without asking me)
-- Extra deliverables: <e.g. recording link, report>
+- Goal / brief: data/de-bai.pdf (sample input: data/lab_batch.csv). Web app: CSV xét nghiệm máu → bảng phân loại (Sẵn sàng / Thiếu dữ liệu / Cần kiểm tra lại + lý do) → báo cáo 1 trang A4 cho khách Sẵn sàng. Không bịa, không tự sửa số; nghi ngờ → Cần kiểm tra lại. Sẽ bị chấm bằng một CSV ẩn cùng định dạng.
+- Current focus: rule phân loại / validate trước (parse, đơn vị, miền hợp lý, trùng lặp, cờ), và cấu trúc code dễ bảo trì (rule tách riêng khỏi web/UI); UI quyết định sau.
+- Time budget: none (đề gốc: tối đa 4 giờ)
+- Must-show in the demo: nhập CSV → xem danh sách + lý do → mở và in PDF một báo cáo → kể một quyết định khó
+- Quality metric (if any): BGT-001 tuổi 58,61 / tuổi sinh học 48,4; BGT-002 (glucose 112) 67,14 / 70,4. Tệp mẫu: 001,003,004 Sẵn sàng; 006 Thiếu (RDW); 002,005,007 Cần kiểm tra lại. 004 có 3 cờ.
+- Ship target: public GitHub repo (do not push without asking me)
+- Reviewers / share with: hiring team (địa chỉ ở mục 3 của đề)  (never invite or send without asking me)
+- Extra deliverables: 3 PDF (BGT-001, 003, 004) in từ app; video ≤5 phút; README (1 lệnh chạy + chạy test); GHI-CHU.md ≤2 trang; test tự động cho tính toán + phân loại; commit theo từng bước
 
 # Rules for agents in this repo
 - Follow PLAN.md. Do not change contracts (types, state machine, schema, LLM interface) without asking.
