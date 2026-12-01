@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from app.report.texts import DISCLAIMER, EXPLANATIONS, NO_FLAGS_TEXT, diff_sentence
