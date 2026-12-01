@@ -94,7 +94,7 @@ Mỗi track chỉ đụng file của mình; chỉ dùng `models.py`, `spec.py`, 
 | F | T6 Web: nhập tệp + danh sách (dùng Batch giả) | R19, R20 | `app/web/main.py`, `app/web/store.py`, `app/web/templates/upload.html`, `clients.html`, `tests/test_web_pages.py` | `pytest tests/test_web_pages.py` |
 | F | T7 Layout chung (ngay sau T6) | R19–R21 (trình bày) | `app/web/templates/base.html`, `error.html` | mở `/` và `/clients` thấy nav xanh navy, bảng zebra, badge màu; `pytest tests/test_web_pages.py` vẫn PASS |
 
-### T1 — `parse_csv(data: bytes) -> list[RawRow]` (raise `FileError`)
+### Task T1 — `parse_csv(data: bytes) -> list[RawRow]` (raise `FileError`)
 - Giải mã `utf-8-sig`; `UnicodeDecodeError` → `FileError("Tệp không ở mã UTF-8. Hãy lưu lại tệp CSV dạng UTF-8.")`. `csv.reader` trên `io.StringIO(text, newline="")`.
 - Header: `strip().lower()` từng tên. Thiếu cột → `FileError("Tệp thiếu cột: rdw_pct, …")`. Cột thừa → bỏ qua và trả về tên cột: hàm chính là `parse_csv_with_extras(data: bytes) -> tuple[list[RawRow], list[str]]`; `parse_csv(data)` chỉ lấy phần rows.
 - Mỗi ô `strip()`. Dòng toàn trống bỏ qua. Số ô ≠ số cột header → `RawRow(shape_error="Dòng có N ô, cần 19")`. `line_no` = số dòng thật trong tệp (header = 1).
@@ -102,13 +102,13 @@ Mỗi track chỉ đụng file của mình; chỉ dùng `models.py`, `spec.py`, 
 
 Tests: `test_sample_file_8_rows`; `test_bom_crlf_whitespace_same_as_clean` (`make_csv(..., bom=True, crlf=True)` + ô có khoảng trắng → cells bằng bản sạch); `test_header_case_space_and_order` (Review Focus 3); `test_missing_column_message` (`"rdw_pct" in str(e)`); `test_not_utf8` (`"Trần".encode("cp1258")` → FileError) (Review Focus 1); `test_empty_and_header_only`; `test_blank_lines_skipped`; `test_short_row_shape_error`; `test_extra_column_reported`.
 
-### T2 — `validate_row(row: RawRow, today: date) -> tuple[dict[str, Measurement], list[Issue]]`
+### Task T2 — `validate_row(row: RawRow, today: date) -> tuple[dict[str, Measurement], list[Issue]]`
 Thứ tự, **gom tất cả**: `shape_error` → Issue INVALID `row_shape` (dừng, không kiểm tiếp) · `client_code` trống → INVALID `code_missing` · `sex ∉ {"F","M"}` (sau strip, phân biệt hoa: chỉ F/M) → INVALID `sex_invalid` · `dob`, `sample_date`: trống → MISSING `missing_value`; không khớp `^\d{4}-\d{2}-\d{2}$` hoặc `date.fromisoformat` lỗi → INVALID `date_invalid`; sample < dob → `sample_before_dob`; sample > today → `sample_in_future` · mỗi Indicator: giá trị trống → MISSING (bỏ qua đơn vị); không khớp `^\d+(\.\d+)?$` → INVALID `not_a_number` (message trích nguyên văn, vd. `CRP có giá trị '<0.2', không phải số đo cụ thể`); có `unit_col` mà đơn vị trống → `unit_missing`; đơn vị không trong `accepted` → `unit_unknown` (`Albumin: đơn vị 'mg%' không được nhận`); quy đổi; ngoài `[low, high]` → `out_of_range` (`Glucose 52 mmol/L ngoài miền hợp lý 2–30`, số dạng dấu phẩy).
 Message MISSING dùng `label` (vd. "RDW"). Không message nào chứa `full_name`/`phone`.
 
 Tests (mỗi cái 1 hàm, dựa `BASE_ROW`): `test_clean_row_no_issues_9_measurements`; `test_empty_rdw_missing` (BGT-006); `test_less_than_value_invalid` (BGT-005, message chứa `'<0.2'`); tham số hoá not-number: `"5,2"`, `"-1"`, `"abc"`, `"1e3"`, `"NaN"`, `"5.2.1"`, `">300"`; `test_unit_case_space_mu` (`" G/DL "`, `"μmol/L"`, `"µmol/L"` nhận); `test_unit_unknown`, `test_unit_missing`; `test_crp_mg_dl_converted` (BGT-003 → `D("4.0")`); `test_glucose_52_out_of_range` (BGT-007); `test_range_bounds_inclusive` (albumin `20`, `60` hợp lệ; `19.9` không); `test_dates_invalid` (`2026-02-30`, `20261120`, sample<dob, sample>today); `test_sex_invalid` (`""`, `"Nam"`, `"f"`); `test_code_missing`; `test_collects_all_issues` (RDW trống + glucose 52 → 2 Issue); `test_messages_have_no_pii`.
 
-### T3 — `group_rows(rows: list[RawRow]) -> list[Group]`
+### Task T3 — `group_rows(rows: list[RawRow]) -> list[Group]`
 `@dataclass class Group: client_code: str; sample_date: str; rows: list[RawRow]; issues: list[Issue]; notes: list[str]` (định nghĩa trong `group.py`, export).
 - Khoá `(cells["client_code"], cells["sample_date"])`; giữ thứ tự xuất hiện đầu tiên.
 - Các dòng giống hệt `cells` → giữ 1, note `"Có N dòng trùng y hệt trong tệp (dòng 3, 9) — đã gộp."` (R11).
@@ -118,24 +118,24 @@ Tests (mỗi cái 1 hàm, dựa `BASE_ROW`): `test_clean_row_no_issues_9_measure
 
 Tests: `test_bgt002_conflict_lists_glucose_112_118`; `test_identical_rows_merged_with_note`; `test_same_client_two_dates_two_groups` (Review Focus 2); `test_identity_conflict_flags_all_groups`; `test_conflict_message_no_name_phone`.
 
-### T4 — tính toán
+### Task T4 — tính toán
 - `phenoage.py`: `chrono_age(dob: date, sample: date) -> float` = `(sample-dob).days / 365.25`; `bio_age(v: Mapping[str, float], age: float) -> float` theo §4.3 nguyên văn (khoá = khoá Indicator). Raise `CalcError` nếu `M >= 1` hoặc `M <= 0` hoặc đối số ln ≤ 0; bắt `OverflowError` → `CalcError`.
 - `flags.py`: `evaluate_flags(values: Mapping[str, Decimal]) -> list[Flag]` — duyệt `INDICATORS` theo thứ tự, so bằng `Decimal`.
 
 Tests: `test_bgt001` → `round(chrono,2)==58.61`, `abs(bio-48.4)<0.05`; `test_bgt002_glucose112` (giá trị đã quy đổi: albumin 41, creatinine 97.262, glucose 112/18.016, crp 3.5, …) → 67.14 / `abs(bio-70.4)<0.05`; `test_extreme_raises_calcerror` (glucose 52 → `CalcError`, không exception khác); `test_bgt004_three_flags` (keys `{"glucose","crp","rdw_pct"}`); `test_flag_boundaries` (albumin 35 không cờ / 34.9 có; glucose 7 có / 6.99 không; crp 5 không / 5.01 có; rdw 14.5 có / 14.4 không); `test_flags_on_converted_decimal` (glucose `convert(D("126.112"),"mg/dl")` → có cờ; crp `convert(D("0.5"),"mg/dl")` → không cờ; rdw `D("0.145")*100` → có cờ).
 
-### T5 — view & lời văn
+### Task T5 — view & lời văn
 - `texts.py`: `EXPLANATIONS: dict[str, str]` (9 câu ngắn, xưng Anh/Chị, không chẩn đoán — vd. albumin: "Một loại đạm trong máu, phản ánh tình trạng dinh dưỡng và chức năng gan."); `BIO_AGE_LABEL = "Tuổi sinh học ước tính từ xét nghiệm máu"`; `DISCLAIMER = "Báo cáo này là thông tin tham khảo, không phải chẩn đoán. Anh/Chị vui lòng trao đổi với bác sĩ để được tư vấn."`; `NO_FLAGS_TEXT = "Các chỉ số trong báo cáo không có điểm nào cần lưu ý thêm. Anh/Chị tiếp tục khám định kỳ theo hẹn."`; `BANNED_WORDS = ["phenoage","trẻ hóa","trẻ hoá","đảo ngược tuổi","chống lão hóa","chống lão hoá","anti-aging"]`; `diff_sentence(diff: float) -> str` (|diff| < 0.05 → "tương đương"; < 0 → "thấp hơn … X năm"; > 0 → "cao hơn … X năm" + câu trấn an "Đây là ước tính; bác sĩ sẽ cùng Anh/Chị xem các chỉ số cụ thể.").
 - `view.py`: `fmt(x: float|Decimal, nd: int) -> str` (dấu phẩy); `@dataclass ReportView: client_code, full_name, sample_date_text (dd/mm/yyyy), chrono_text, bio_text, diff_text, diff_sentence, bar_chrono_pct, bar_bio_pct, rows: list[ReportRow(label, value_text, unit, explanation)], talk_points: list[str], disclaimer`; `build_report_view(rec: Record) -> ReportView` (yêu cầu `rec.status == READY`, else `ValueError`). Thanh so sánh: thang 0–100 tuổi, `pct = clamp(age,0,100)`.
 
 Tests: `test_view_bgt001_numbers` (`bio_text=="48,4"`, `chrono_text=="58,6"`, 9 rows theo thứ tự INDICATORS, đơn vị chuẩn); `test_talk_points_from_flags_or_neutral`; `test_all_texts_free_of_banned_words` (quét mọi chuỗi trong `texts.py` + `diff_sentence(±15)`); `test_not_ready_raises`.
 
-### T6 — web (Batch giả)
+### Task T6 — web (Batch giả)
 - `store.py`: `get_batch() -> Batch|None`, `set_batch(b: Batch) -> None`, `find(code: str, date: str) -> Record|None` (lock `threading.Lock`).
 - `main.py`: `GET /` upload form (`<input type=file name=file accept=.csv>` + nút "Nhập tệp"); `GET /clients` bảng: Mã khách · Ngày lấy mẫu · Trạng thái (badge) · Lý do (mỗi Issue một dòng; notes in nghiêng) · nút "Xem báo cáo" chỉ khi READY. Empty state "Chưa nhập tệp nào — hãy nhập tệp CSV." Route `POST /import` để T9 nối.
 Tests (TestClient + `store.set_batch(fake)`): `test_upload_form`; `test_clients_empty_state`; `test_clients_rows_and_report_link_only_ready`.
 
-### T7 — layout chung
+### Task T7 — layout chung
 `base.html` theo mục "UI" của CLAUDE.md: system-ui, nền `#f6f6f4`, nav `#1f3a5f` (link: Nhập tệp · Danh sách khách; không có Sign out vì không đăng nhập), max-width 72rem; bảng zebra; badge: Sẵn sàng xanh lá, Thiếu dữ liệu vàng cam, Cần kiểm tra lại đỏ. `error.html` giữ nav + link quay lại. Proof: screenshot `/` và `/clients`.
 
 ---
@@ -149,12 +149,12 @@ Tests (TestClient + `store.set_batch(fake)`): `test_upload_form`; `test_clients_
 | T10 | R24, R27 (PDF), R26 | `README.md`, `DEMO_FLOWS.md`, `deliverables/BGT-001.pdf`, `BGT-003.pdf`, `BGT-004.pdf` | `./run.sh` trên clone sạch; in 3 PDF mỗi cái đúng 1 trang |
 | T11 | R27 (GHI-CHU) | `GHI-CHU.md` | ≤ 2 trang, đủ 4 ý của đề |
 
-### T8 — `process_batch(data: bytes, today: date) -> Batch`
+### Task T8 — `process_batch(data: bytes, today: date) -> Batch`
 `parse_csv_with_extras` (FileError → `Batch(file_error=str(e), records=[])`) → `group_rows` → mỗi Group: `validate_row` mọi dòng, gộp Issue (bỏ trùng message), lấy measurements của dòng đầu → status: INVALID có → CHECK; else MISSING có → MISSING; else READY → `chrono_age`, `bio_age(float(m.value))`, `CalcError` → thêm Issue `calc_error`, CHECK; READY → `evaluate_flags`. Sắp `records` theo `(client_code, sample_date)`. Log: `logger.info("import: %d rows, %d records, %s", …, counts_by_status)` — không tên/SĐT.
 
 Tests: `test_sample_statuses` — `{(r.client_code, r.status) for r in records} == {("BGT-001",READY),("BGT-002",CHECK),("BGT-003",READY),("BGT-004",READY),("BGT-005",CHECK),("BGT-006",MISSING),("BGT-007",CHECK)}` và đúng 7 records; `test_sample_numbers` (001 → 48.4; 003 → 41.0; 004 → 86.4, 3 cờ); `test_bgt002_no_bio_age`; `test_missing_and_invalid_lists_both` (R13); fixtures: `dirty_bom_crlf.csv` (= mẫu + BOM/CRLF/khoảng trắng → cùng kết quả), `two_dates.csv`, `identical_dup.csv`, `identity_conflict.csv`; `test_file_error_batch`; `test_deterministic` (gọi 2 lần → bằng nhau trừ `imported_at`).
 
-### T9 — nối web + báo cáo
+### Task T9 — nối web + báo cáo
 - `POST /import`: không có file / file rỗng / > 1 MB → `error.html` 400 với câu tiếng Việt; gọi `process_batch(data, date.today())`; `file_error` → `error.html` 400; else `set_batch` → 303 `/clients`.
 - `GET /report/{client_code}/{sample_date}`: `find` → None hoặc không READY → `error.html` 404 "Không tìm thấy hồ sơ sẵn sàng cho mã … ngày …" + lý do nếu có (Review Focus 4).
 - `report.html` (độc lập với nav khi in): `@page { size: A4; margin: 12mm }`, `@media print { nav, .no-print { display:none } }`, `body { font-size: 12pt }` (tiêu đề lớn hơn), nút "In báo cáo" (`window.print()`, `.no-print`). Bố cục: tiêu đề + tên/mã/ngày → khối tuổi: 2 thanh ngang (tuổi theo năm sinh, tuổi sinh học) + câu chênh lệch → bảng 9 chỉ số (tên · giá trị · đơn vị · giải thích) → "Điều nên trao đổi với bác sĩ" → DISCLAIMER. Tên dài: `overflow-wrap:anywhere`.
@@ -163,10 +163,10 @@ Tests: `test_sample_statuses` — `{(r.client_code, r.status) for r in records} 
 
 Tests (`tests/test_report.py`): với 001/003/004 sau khi import tệp mẫu: HTML không chứa từ nào trong `BANNED_WORDS` (lowercase); chứa DISCLAIMER, "Điều nên trao đổi với bác sĩ", BIO_AGE_LABEL, "48,4" (001); có `font-size: 12pt`; 004 chứa đủ 3 lời cờ. (`tests/test_web_flow.py`): upload mẫu → 303 → `/clients` có 7 dòng; `/report/BGT-002/2026-11-21` → 404 trang lỗi; upload không file → 400 HTML không có "Traceback"; upload cp1258 → 400 "UTF-8"; tên `"<b>X</b>"` → HTML có `&lt;b&gt;` (Review Focus 5); import lô 2 rồi mở URL lô 1 → 404 thân thiện (Review Focus 4); `caplog` khi import mẫu không chứa "Trần Thị Mẫu" hay "+84-000-000-001"; mọi `href` trong `/clients` không chứa họ tên.
 
-### T10 — README, demo, PDF
+### Task T10 — README, demo, PDF
 README: giới thiệu 3 dòng · chạy `./run.sh` → mở http://127.0.0.1:8000 · test `.venv/bin/pytest` · cấu trúc thư mục 1 đoạn · bảng truy vết R# → file → test. `DEMO_FLOWS.md` điền theo flow của đề (nhập → danh sách → mở & in → quyết định khó). In 3 PDF từ Chrome (A4, lề mặc định, tắt header/footer) vào `deliverables/`; kiểm mỗi file đúng 1 trang (`python -c "import re;print(len(re.findall(rb'/Type\s*/Page[^s]', open(p,'rb').read())))"`).
 
-### T11 — GHI-CHU.md
+### Task T11 — GHI-CHU.md
 Khung 4 mục theo đề; điền: tình huống dữ liệu khó (bảng 7 hồ sơ + nhóm tệp ẩn) · cách kiểm số (mốc đề, Decimal ở biên, test) · dùng AI (công cụ, 3 prompt, lần AI sai — **bạn điền phần trải nghiệm thật**, dữ liệu đưa vào: chỉ dữ liệu hư cấu của đề) · nếu thêm một ngày.
 
 ---
