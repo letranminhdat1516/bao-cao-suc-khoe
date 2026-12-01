@@ -67,6 +67,13 @@ def _build_record(g: Group, today: date) -> Record:
     if status is Status.READY:
         try:
             age = chrono_age(date.fromisoformat(rec.dob), date.fromisoformat(rec.sample_date))
+            if age < 18 or age > 120:
+                shown = f"{age:.1f}".replace(".", ",")
+                rec.issues.append(Issue(
+                    Severity.INVALID, "age_implausible", "dob",
+                    f"Tuổi tính từ ngày sinh ({shown}) bất thường — kiểm tra lại ngày sinh"))
+                rec.status = Status.CHECK
+                return rec
             rec.bio_age = bio_age(
                 {k.key: float(measurements[k.key].value) for k in INDICATORS}, age
             )

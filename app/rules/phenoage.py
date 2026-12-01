@@ -29,6 +29,9 @@ def bio_age(v: Mapping[str, float], age: float) -> float:
         arg = -0.00553 * math.log(1 - m)
         if arg <= 0:
             raise CalcError("Không tính được tuổi sinh học: đối số logarit không hợp lệ")
-        return 141.50225 + math.log(arg) / 0.090165
+        result = 141.50225 + math.log(arg) / 0.090165
+        if result <= 0:
+            raise CalcError("Không tính được tuổi sinh học: kết quả không dương")
+        return result
     except (OverflowError, ValueError, ZeroDivisionError) as e:
         raise CalcError("Không tính được tuổi sinh học: lỗi số học") from e

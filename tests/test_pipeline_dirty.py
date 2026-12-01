@@ -93,3 +93,34 @@ def test_trailing_comma_header_no_empty_extra_note():
     lines[1] += ","
     b = process_batch("\n".join(lines).encode(), TODAY)
     assert b.file_error is None and b.notes == []
+
+
+def _one(**over):
+    return process_batch(make_csv([{**BASE_ROW, **over}]), TODAY).records[0]
+
+
+def test_dob_equals_sample_date_is_implausible():
+    r = _one(dob="2026-11-20")
+    assert r.status is Status.CHECK and r.bio_age is None
+    i = next(i for i in r.issues if i.code == "age_implausible")
+    assert i.field == "dob" and "(0,0)" in i.message
+
+
+def test_dob_1900_is_implausible():
+    r = _one(dob="1900-01-01")
+    assert r.status is Status.CHECK and r.bio_age is None
+    assert any(i.code == "age_implausible" for i in r.issues)
+
+
+def test_bio_age_not_positive_is_calc_error():
+    low = {"albumin": "20", "creatinine": "20", "glucose": "2", "crp": "0.1",
+           "lymph_pct": "1", "mcv_fl": "50", "rdw_pct": "9", "alp_u_l": "10",
+           "wbc_10e3_ul": "1"}
+    r = _one(dob="2000-01-01", **low)
+    assert r.status is Status.CHECK and r.bio_age is None
+    assert any(i.code == "calc_error" for i in r.issues)
+
+
+def test_normal_age_still_ready():
+    r = _one()
+    assert r.status is Status.READY and abs(r.bio_age - 48.4) < 0.05
