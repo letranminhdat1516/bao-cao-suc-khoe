@@ -33,10 +33,11 @@ _CALC_ISSUE = Issue(
 
 def _build_record(g: Group, today: date) -> Record:
     first = g.rows[0]
-    measurements, _ = validate_row(first, today)
+    validated = [validate_row(r, today) for r in g.rows]
+    measurements = validated[0][0]
     issues: list[Issue] = []
     seen: set[tuple] = set()
-    for i in [*g.issues, *(i for r in g.rows for i in validate_row(r, today)[1])]:
+    for i in [*g.issues, *(i for _, iss in validated for i in iss)]:
         k = (i.code, i.field, i.message)
         if k not in seen:
             seen.add(k)
@@ -90,6 +91,7 @@ def process_batch(data: bytes, today: date) -> Batch:
     records = [_build_record(g, today) for g in group_rows(rows)]
     records.sort(key=lambda r: (r.client_code, r.sample_date, r.line_numbers[0]))
     notes = []
+    extras = [x for x in extras if x]
     if extras:
         notes.append(f"Tệp có cột không dùng đến: {', '.join(extras)} — đã bỏ qua.")
     counts = dict(Counter(r.status.name for r in records))

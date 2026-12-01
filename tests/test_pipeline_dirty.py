@@ -61,3 +61,35 @@ def test_missing_and_invalid_lists_both():
     codes = {(i.code, i.field) for i in r.issues}
     assert ("missing_value", "rdw_pct") in codes and ("out_of_range", "glucose") in codes
     assert r.bio_age is None
+
+
+def test_blank_code_rows_separate_records():
+    rows = [{**BASE_ROW, "client_code": "", "full_name": "A"},
+            {**BASE_ROW, "client_code": "", "full_name": "B"}]
+    recs = process_batch(make_csv(rows), TODAY).records
+    assert [r.full_name for r in recs] == ["A", "B"]
+    for r in recs:
+        assert r.status == Status.CHECK
+        assert any(i.code == "code_missing" for i in r.issues)
+        assert not any(i.code == "duplicate_conflict" for i in r.issues)
+
+
+def test_calc_error():
+    row = {**BASE_ROW, "dob": "1926-01-01", "sex": "M", "sample_date": "2026-11-20",
+           "albumin": "20", "creatinine": "1000", "glucose": "30", "crp": "300",
+           "lymph_pct": "1", "mcv_fl": "130", "rdw_pct": "30", "alp_u_l": "1000",
+           "wbc_10e3_ul": "50"}
+    r = process_batch(make_csv([row]), TODAY).records[0]
+    assert r.status == Status.CHECK
+    [i] = [i for i in r.issues if i.code == "calc_error"]
+    assert i.message == ("Không tính được tuổi sinh học từ các giá trị này — "
+                         "cần kiểm tra lại số liệu.")
+    assert r.bio_age is None and r.flags == []
+
+
+def test_trailing_comma_header_no_empty_extra_note():
+    lines = make_csv([BASE_ROW]).decode().split("\n")
+    lines[0] += ","
+    lines[1] += ","
+    b = process_batch("\n".join(lines).encode(), TODAY)
+    assert b.file_error is None and b.notes == []

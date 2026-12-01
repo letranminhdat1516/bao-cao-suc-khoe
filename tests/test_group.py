@@ -66,3 +66,14 @@ def test_shape_error_rows_own_group_and_order():
     groups = group_rows([row(2, client_code="BGT-009"), bad, row(5)])
     assert [g.client_code for g in groups] == ["BGT-009", "", "BGT-001"]
     assert groups[1].rows == [bad] and groups[1].sample_date == "" and groups[1].issues == []
+
+
+def test_blank_code_rows_never_merged():
+    groups = group_rows([
+        row(2, client_code="", full_name="A"),
+        row(3, client_code="", full_name="B"),
+        row(4, client_code="", full_name="A"),
+    ])
+    assert len(groups) == 3
+    assert all(g.client_code == "" and g.sample_date == "2026-11-20" for g in groups)
+    assert all(len(g.rows) == 1 and g.issues == [] and g.notes == [] for g in groups)

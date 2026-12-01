@@ -61,6 +61,9 @@ def group_rows(rows: list[RawRow]) -> list[Group]:
         if r.shape_error is not None:
             order.append(Group("", "", [r]))
             continue
+        if not r.cells["client_code"].strip():
+            order.append(Group("", r.cells["sample_date"], [r]))
+            continue
         key = (r.cells["client_code"], r.cells["sample_date"])
         if key not in by_key:
             by_key[key] = []
