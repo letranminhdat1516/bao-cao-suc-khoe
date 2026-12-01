@@ -137,3 +137,48 @@ def test_leading_blank_lines_before_header_skipped():
     text = make_csv([BASE_ROW]).decode()
     rows = parse_csv(("\n \n" + text).encode())
     assert len(rows) == 1 and rows[0].line_no == 4 and rows[0].shape_error is None
+
+
+# --- Wrong file chosen: the message must say "not a CSV", not blame the encoding ---
+
+NOT_CSV_MSG = "Tệp này không phải tệp CSV kết quả xét nghiệm"
+
+
+@pytest.mark.parametrize("kind, data", [
+    ("PDF", b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n1 0 obj\n"),
+    ("Excel/Word (zip)", b"PK\x03\x04\x14\x00\x06\x00" + b"\x00" * 40),
+    ("PNG", b"\x89PNG\r\n\x1a\n" + b"\x00" * 40),
+    ("JPEG", b"\xff\xd8\xff\xe0" + b"\x00" * 40),
+    ("binary with NUL bytes", b"abc\x00\x01\x02def"),
+])
+def test_binary_file_says_not_csv(kind, data):
+    with pytest.raises(FileError) as e:
+        parse_csv(data)
+    assert str(e.value).startswith(NOT_CSV_MSG), kind
+    assert "UTF-8" not in str(e.value), kind
+
+
+def test_cp1258_text_csv_still_says_utf8():
+    # a real CSV saved in the wrong encoding keeps the actionable UTF-8 message
+    data = make_csv([BASE_ROW]).replace("Trần".encode(), "Trần".encode("cp1258"))
+    with pytest.raises(FileError) as e:
+        parse_csv(data)
+    assert "UTF-8" in str(e.value)
+
+
+def test_unrelated_csv_says_wrong_file_not_19_columns():
+    for data in (b"a,b,c\n1,2,3\n", b"hello world\nthis is not csv\n"):
+        with pytest.raises(FileError) as e:
+            parse_csv(data)
+        msg = str(e.value)
+        assert msg.startswith(NOT_CSV_MSG)
+        assert "client_code" not in msg  # no wall of technical column names
+
+
+def test_utf16_csv_says_save_as_utf8():
+    # Excel "Unicode Text" export: a real lab CSV in the wrong encoding, not a wrong file
+    data = make_csv([BASE_ROW]).decode("utf-8").encode("utf-16")
+    with pytest.raises(FileError) as e:
+        parse_csv(data)
+    assert "UTF-8" in str(e.value)
+    assert not str(e.value).startswith(NOT_CSV_MSG)

@@ -9,7 +9,31 @@ from app.rules.spec import REQUIRED_COLUMNS
 _NO_DATA = "Tệp không có dòng dữ liệu nào."
 
 
+NOT_CSV = "Tệp này không phải tệp CSV kết quả xét nghiệm"
+_PICK_RIGHT_FILE = "Hãy chọn đúng tệp .csv do phòng xét nghiệm gửi về."
+_MAGIC = [
+    (b"%PDF", "tệp PDF"),
+    (b"PK\x03\x04", "tệp Excel, Word hoặc tệp nén"),
+    (b"\xd0\xcf\x11\xe0", "tệp Excel hoặc Word đời cũ"),
+    (b"\x89PNG", "ảnh"),
+    (b"\xff\xd8\xff", "ảnh"),
+    (b"GIF8", "ảnh"),
+]
+
+
+def _reject_binary(data: bytes) -> None:
+    """A wrong file (PDF, Excel, image...) must be named as such, not blamed on the encoding."""
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        raise FileError("Tệp CSV đang lưu ở mã UTF-16. Hãy lưu lại tệp dạng CSV UTF-8 rồi nhập lại.")
+    for magic, kind in _MAGIC:
+        if data.startswith(magic):
+            raise FileError(f"{NOT_CSV} (có vẻ là {kind}). {_PICK_RIGHT_FILE}")
+    if b"\x00" in data[:4096]:
+        raise FileError(f"{NOT_CSV}. {_PICK_RIGHT_FILE}")
+
+
 def parse_csv_with_extras(data: bytes) -> tuple[list[RawRow], list[str]]:
+    _reject_binary(data)
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -30,6 +54,9 @@ def parse_csv_with_extras(data: bytes) -> tuple[list[RawRow], list[str]]:
         records.pop(0)
     header = [h.strip().lower() for h in records[0][1]]
     missing = [c for c in REQUIRED_COLUMNS if c not in header]
+    if len(missing) > len(REQUIRED_COLUMNS) // 2:
+        # Most columns absent: this is another file, not a lab file with a few columns dropped.
+        raise FileError(f"{NOT_CSV}: không có các cột như mã khách, ngày lấy mẫu, albumin. {_PICK_RIGHT_FILE}")
     if missing:
         raise FileError("Tệp thiếu cột: " + ", ".join(missing))
     dup_required = [c for c in REQUIRED_COLUMNS if header.count(c) > 1]
