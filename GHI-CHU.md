@@ -39,7 +39,7 @@ Tôi dùng Claude Code. Một phiên chính lo phân tích, viết requirements,
 - Kế hoạch do chính AI viết lưu hệ số glucose là 1/18,016, một số thập phân vô hạn nên bị làm tròn ngầm. Agent review bắt được, nên tôi đổi sang phép chia cho 18,016.
 
 ### Dữ liệu đã đưa vào công cụ nào
-Chỉ có PDF đề bài và `lab_batch.csv` (toàn bộ hư cấu), đưa vào Claude Code. Không có khóa API hay dữ liệu thật nào. Log của app không ghi họ tên hay số điện thoại, và có test kiểm điều này.
+Chỉ có PDF đề bài và `lab_batch.csv` (toàn bộ hư cấu), đưa vào Claude Code. Video demo (`deliverables/video-demo.mp4`) được dựng bằng code: Playwright quay app chạy thật, lời đọc tiếng Việt do công cụ chuyển văn bản thành giọng nói (Microsoft Edge TTS, giọng NamMinh) đọc từ lời thoại soạn sẵn, không phải giọng tôi thu. Không có khóa API hay dữ liệu thật nào. Log của app không ghi họ tên hay số điện thoại, và có test kiểm điều này.
 
 ## 4. Nếu có thêm một ngày
 

@@ -1,0 +1,60 @@
+1
+00:00:00,600 --> 00:00:10,098
+Chỉ một số gõ nhầm, như đường huyết 52 thay vì 5,2, là báo cáo gửi khách có thể sai.
+
+2
+00:00:10,548 --> 00:00:16,674
+App cho biết hồ sơ nào đủ và đúng, rồi in báo cáo một trang cho từng khách.
+
+3
+00:00:17,874 --> 00:00:22,175
+Bước 1: chọn tệp lab_batch.csv và bấm Nhập tệp.
+
+4
+00:00:22,874 --> 00:00:30,847
+Bước 2: mỗi hồ sơ có một trạng thái, kèm lý do cụ thể.
+
+5
+00:00:31,547 --> 00:00:40,536
+006 thiếu RDW. 005 có CRP '<0.2': không phải số đo, app không tự thay.
+
+6
+00:00:41,236 --> 00:00:52,664
+007: glucose 52 ngoài miền hợp lý. 003: CRP 0,4 mg/dL được đổi thành 4 mg/L.
+
+7
+00:00:53,364 --> 00:01:01,868
+Bước 3: báo cáo của 004. Tuổi 71,4, tuổi sinh học ước tính 86,4.
+
+8
+00:01:02,569 --> 00:01:12,734
+9 chỉ số kèm giải thích, 3 điều nên trao đổi với bác sĩ, và câu lưu ý cuối trang.
+
+9
+00:01:13,435 --> 00:01:16,296
+Bấm In báo cáo: xuất ra đúng một trang A4.
+
+10
+00:01:20,197 --> 00:01:30,123
+Chọn nhầm PDF hay tệp thiếu cột, app nói rõ lỗi và giữ nguyên dữ liệu cũ.
+
+11
+00:01:32,317 --> 00:01:39,999
+Quyết định khó: khách 002 có hai dòng, glucose 112 và 118.
+
+12
+00:01:40,449 --> 00:01:48,858
+Lấy dòng đầu, dòng sau hay trung bình đều là tự chọn số thay phòng lab.
+
+13
+00:01:49,308 --> 00:01:56,511
+Mình chọn: Cần kiểm tra lại, ghi cả hai giá trị. Chờ thêm còn hơn báo cáo sai.
+
+14
+00:01:58,011 --> 00:02:04,742
+162 test tự động, và tệp thử 34 ca dữ liệu bẩn: 39/39 phép kiểm đúng.
+
+15
+00:02:05,192 --> 00:02:09,500
+Cách chạy và kiểm tra có trong README. Cảm ơn anh chị đã theo dõi.
+
