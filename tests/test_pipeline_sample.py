@@ -2,6 +2,7 @@ import logging
 from datetime import date
 from pathlib import Path
 
+from app.report.fmt import fmt
 from app.rules.models import Status
 from app.rules.pipeline import process_batch
 
@@ -31,6 +32,7 @@ def test_sample_numbers():
     assert round(r["BGT-001"].chrono_age, 2) == 58.61
     assert abs(r["BGT-003"].bio_age - 41.0) < 0.05
     assert abs(r["BGT-004"].bio_age - 86.4) < 0.05
+    assert [fmt(r[k].bio_age, 1) for k in ("BGT-001", "BGT-003", "BGT-004")] == ["48,4", "41,0", "86,4"]
     assert {f.key for f in r["BGT-004"].flags} == {"glucose", "crp", "rdw_pct"}
 
 

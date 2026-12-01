@@ -1,3 +1,4 @@
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -38,9 +39,9 @@ def test_report_content_and_no_banned_words(client):
     for u in urls:
         r = client.get(u)
         assert r.status_code == 200, u
-        low = r.text.lower()
+        low = unicodedata.normalize("NFC", r.text).lower()
         for w in BANNED_WORDS:
-            assert w.lower() not in low
+            assert unicodedata.normalize("NFC", w).lower() not in low
         assert DISCLAIMER in r.text
         assert "Điều nên trao đổi với bác sĩ" in r.text
         assert BIO_AGE_LABEL in r.text

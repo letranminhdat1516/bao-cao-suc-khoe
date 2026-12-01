@@ -24,9 +24,14 @@ curl -fs "$BASE/healthz" >/dev/null || { echo "Server khong len" >&2; exit 1; }
 
 curl -fs -o /dev/null -F "file=@data/lab_batch.csv" "$BASE/import"
 
+rm -f deliverables/BGT-001.pdf deliverables/BGT-003.pdf deliverables/BGT-004.pdf
+CHROME_LOG=$(mktemp)
+trap 'kill $SERVER_PID 2>/dev/null || true; rm -f "$CHROME_LOG"' EXIT
 print_pdf() { # code date
-  "$CHROME" --headless=new --disable-gpu --no-pdf-header-footer \
-    --print-to-pdf="deliverables/$1.pdf" "$BASE/report/$1/$2" >/dev/null 2>&1
+  if ! "$CHROME" --headless=new --disable-gpu --no-pdf-header-footer \
+    --print-to-pdf="deliverables/$1.pdf" "$BASE/report/$1/$2" >/dev/null 2>"$CHROME_LOG"; then
+    echo "Chrome loi khi in $1:" >&2; cat "$CHROME_LOG" >&2; exit 1
+  fi
 }
 print_pdf BGT-001 2026-11-20
 print_pdf BGT-003 2026-11-22
