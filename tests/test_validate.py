@@ -171,3 +171,41 @@ def test_messages_have_no_pii():
     assert len(issues) >= 5
     for i in issues:
         assert "Trần" not in i.message and "+84" not in i.message
+
+
+def test_out_of_range_never_rounds_into_range():
+    _, issues = run(glucose="36", glucose_unit="mg/dL")
+    assert issues[0].message == "Glucose 1,99 mmol/L (gốc 36 mg/dL) ngoài miền hợp lý 2–30"
+    assert run(albumin="19.999")[1][0].message == "Albumin 19,999 g/L ngoài miền hợp lý 20–60"
+    assert run(crp="0.096")[1][0].message == "CRP 0,096 mg/L ngoài miền hợp lý 0,1–300"
+    assert run(crp="0.001")[1][0].message.startswith("CRP 0,001 mg/L")
+
+
+def test_non_ascii_digits_rejected():
+    _, issues = run(glucose="٥٢")
+    assert codes(issues) == ["not_a_number"]
+    _, issues = run(dob="１９６８-04-12")
+    assert codes(issues) == ["date_invalid"]
+
+
+def test_converted_zero_shows_original():
+    _, issues = run(glucose="0", glucose_unit="mg/dL")
+    assert "gốc 0 mg/dL" in issues[0].message
+
+
+def test_empty_value_empty_unit_only_missing():
+    _, issues = run(albumin="", albumin_unit="")
+    assert codes(issues) == ["missing_value"]
+
+
+@pytest.mark.parametrize("over", [{"sample_date": ""}, {"sample_date": "2026-02-30"}])
+def test_bad_sample_date_skips_comparisons(over):
+    _, issues = run(**over)
+    assert len(issues) == 1
+    assert not {"sample_before_dob", "sample_in_future"} & set(codes(issues))
+
+
+def test_creatinine_mg_dl_happy():
+    m, issues = run(creatinine="1.1", creatinine_unit="mg/dL")
+    assert issues == []
+    assert m["creatinine"].value == D("97.262")

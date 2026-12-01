@@ -2,22 +2,29 @@ from __future__ import annotations
 
 import re
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 
 from app.rules.models import Issue, Measurement, RawRow, Severity
 from app.rules.spec import INDICATORS, accepted_units, convert, normalize_unit
 
-_NUM = re.compile(r"^\d+(\.\d+)?$")
-_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_NUM = re.compile(r"^[0-9]+(\.[0-9]+)?$")
+_DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 _DATE_LABELS = {"dob": "Ngày sinh", "sample_date": "Ngày lấy mẫu"}
 
 
 def _fmt(d: Decimal) -> str:
     """Số kiểu Việt Nam: dấu phẩy, không số 0 thừa (chỉ để hiển thị)."""
-    if d.as_tuple().exponent < -2:
-        d = d.quantize(Decimal("0.01"))
-    s = format(d.normalize(), "f")
-    return s.replace(".", ",")
+    return format(d.normalize(), "f").replace(".", ",")
+
+
+def _fmt_outside(value: Decimal, low: Decimal, high: Decimal) -> str:
+    """Hiển thị giá trị đã quy đổi, làm tròn LỆCH RA XA miền để không tự mâu thuẫn."""
+    rounding = ROUND_FLOOR if value < low else ROUND_CEILING
+    for places in range(2, 30):
+        shown = value.quantize(Decimal(1).scaleb(-places), rounding=rounding)
+        if shown < low or shown > high:
+            return _fmt(shown)
+    return _fmt(value)
 
 
 def _parse_date(raw: str, key: str, issues: list[Issue]) -> date | None:
@@ -82,9 +89,11 @@ def validate_row(row: RawRow, today: date) -> tuple[dict[str, Measurement], list
         orig = Decimal(raw)
         value = convert(ind, orig, raw_unit or None)
         if not (ind.low <= value <= ind.high):
-            shown = f"{_fmt(value)} {ind.unit}"
-            if value != orig:
-                shown += f" (gốc {_fmt(orig)} {raw_unit})"
+            if ind.unit_col is not None and normalize_unit(raw_unit) != normalize_unit(ind.unit):
+                shown = (f"{_fmt_outside(value, ind.low, ind.high)} {ind.unit}"
+                         f" (gốc {raw.replace('.', ',')} {raw_unit})")
+            else:
+                shown = f"{raw.replace('.', ',')} {ind.unit}".rstrip()
             issues.append(Issue(Severity.INVALID, "out_of_range", ind.key,
                                 f"{ind.label} {shown} ngoài miền hợp lý {_fmt(ind.low)}–{_fmt(ind.high)}"))
             continue
