@@ -2,12 +2,12 @@
 
 ## 1. Tình huống dữ liệu khó và cách xử lý
 
-Nguyên tắc chung: không đoán, không sửa số. Hồ sơ nào nghi ngờ thì để "Cần kiểm tra lại" và ghi rõ lý do. Lý do luôn liệt kê đủ, kể cả khi một hồ sơ vừa thiếu vừa sai.
+Tôi không đoán và không sửa số. Hồ sơ nào nghi ngờ thì để "Cần kiểm tra lại" và ghi rõ lý do; hồ sơ vừa thiếu vừa sai thì liệt kê cả hai.
 
 | Mã | Tình huống | Kết quả | Vì sao |
 |---|---|---|---|
 | BGT-002 | Hai dòng cùng mã, cùng ngày, glucose 112 và 118 mg/dL | Cần kiểm tra lại | Chọn một trong hai là tự sửa số. Đề chỉ yêu cầu PDF của 001/003/004, khớp với cách hiểu này. |
-| BGT-003 | CRP 0,4 **mg/dL** | Sẵn sàng (CRP = 4 mg/L) | Bẫy đơn vị: nếu quên quy đổi, 0,4 mg/L vẫn nằm trong miền hợp lý nên sai mà không báo. |
+| BGT-003 | CRP 0,4 mg/dL (không phải mg/L) | Sẵn sàng (CRP = 4 mg/L) | Bẫy đơn vị: nếu quên quy đổi, 0,4 mg/L vẫn nằm trong miền hợp lý nên sai mà không báo. |
 | BGT-004 | Glucose 7,8, CRP 8, RDW 14,6 | Sẵn sàng, 3 cờ | Kiểm cả ngưỡng `<`, `≥`, `>` đúng như bảng 4.4. |
 | BGT-005 | CRP `<0.2` | Cần kiểm tra lại | Có giá trị nhưng không phải số đo cụ thể. Thay bằng 0,2 hay 0,1 đều là bịa. |
 | BGT-006 | RDW trống | Thiếu dữ liệu: RDW | Ô trống đúng nghĩa thiếu. |
@@ -17,28 +17,29 @@ Cho tệp ẩn, tôi viết test cho những thứ tệp thật hay gặp: BOM v
 
 ## 2. Kiểm tra con số bằng cách nào
 
-- Trước khi viết code, tôi chạy công thức bằng một script nháp riêng trên tệp mẫu: BGT-001 ra 58,61 → 48,4 và BGT-002 (dòng glucose 112) ra 67,14 → 70,4, khớp mốc của đề. Hai mốc này nằm trong test tự động.
+- Trước khi viết code, tôi chạy công thức bằng một script nháp trên tệp mẫu. BGT-001 ra tuổi 58,61 và tuổi sinh học 48,4; BGT-002 (dòng glucose 112) ra 67,14 và 70,4. Cả hai khớp mốc của đề và nằm trong test tự động.
 - Quy đổi, miền hợp lý và cờ dùng `Decimal` thay cho float. Lý do: `0.145 * 100` trong float ra `14.499999999999998`, nghĩa là RDW 14,5 có thể không bật cờ. Glucose quy đổi bằng phép chia cho 18,016, không nhân với 1/18,016, để 126,112 mg/dL ra đúng 7,0. Có test cho từng biên.
 - Test chạy end-to-end trên `data/lab_batch.csv`: 7 hồ sơ, đúng trạng thái và đúng số. Bản lưu dạng BOM + CRLF + khoảng trắng thừa của cùng tệp cho kết quả y hệt.
 - `scripts/make_pdfs.sh` in 3 báo cáo bằng Chrome và báo lỗi nếu PDF nào khác 1 trang. Tổng cộng có 152 test (`.venv/bin/pytest`).
 
 ## 3. Dùng AI ra sao
 
-**Công cụ:** Claude Code. Một phiên chính lo phân tích, viết requirements, kiến trúc và kế hoạch. Mỗi task giao cho một agent con viết code theo TDD, xong thì một agent khác review. Phần rule quan trọng (kiểm từng dòng, pipeline, báo cáo) được review bằng model mạnh hơn. Cuối cùng có một lượt review toàn bộ nhánh. Tôi duyệt requirements, kiến trúc và kế hoạch trước khi cho viết code. <!-- TODO(bạn): sửa câu này nếu không đúng việc bạn đã làm -->
+Tôi dùng Claude Code. Một phiên chính lo phân tích, viết requirements, kiến trúc và kế hoạch. Mỗi task giao cho một agent con viết code theo TDD, rồi một agent khác review trước khi sang task sau. Ba phần dễ sai nhất (kiểm từng dòng, pipeline, báo cáo) được review bằng model mạnh hơn, và cuối cùng có một lượt review cả nhánh. Tôi duyệt requirements, kiến trúc và kế hoạch trước khi cho viết code. <!-- TODO(bạn): sửa câu này nếu không đúng việc bạn đã làm -->
 
-**3 yêu cầu quan trọng nhất** (nguyên văn tôi gõ):
+### Ba yêu cầu quan trọng nhất (nguyên văn tôi gõ)
 1. `phân tích đề bài`, kèm PDF và CSV. AI chỉ ra từng dòng trong tệp là một bẫy, và chạy thử công thức để xác nhận hai mốc của đề trước khi viết dòng code nào.
-2. `forcus trước cái rule bam đầu và add, xem phân loại và sắp xêp thư code sao dễ bảo trì rồi quyết định tiếp`. Từ đây có quyết định tách `app/rules/` (Python thuần, không phụ thuộc web) với bảng `spec.py` khai báo đơn vị, miền và cờ. Đổi ngưỡng chỉ cần sửa một dòng.
-3. `subagent thực thi rồi review từng cái`. Mỗi task đều qua một lượt review độc lập trước khi sang task sau.
+2. `forcus trước cái rule bam đầu và add, xem phân loại và sắp xêp thư code sao dễ bảo trì rồi quyết định tiếp`. Câu này dẫn tới việc tách `app/rules/` (Python thuần, không phụ thuộc web) với bảng `spec.py` khai báo đơn vị, miền và cờ. Đổi ngưỡng chỉ cần sửa một dòng.
+3. `subagent thực thi rồi review từng cái`. Nhờ vậy mỗi task có một agent khác đọc lại trước khi tôi đi tiếp.
 
-**Những lần AI sai và cách phát hiện:**
-- *Câu báo lỗi làm sai số của khách.* Bản đầu làm tròn giá trị trong câu báo, nên albumin 19,999 hiện thành "Albumin 20 g/L ngoài miền hợp lý 20–60", tự mâu thuẫn. Glucose 36 mg/dL thì hiện "2 mmol/L". Reviewer phát hiện khi thử các giá trị sát biên. Cách sửa: giá trị không quy đổi thì in nguyên văn; giá trị đã quy đổi thì làm tròn ra phía ngoài miền.
-- *Gộp nhầm hai người.* Hai dòng cùng ngày, đều bỏ trống mã khách, bị gộp thành một hồ sơ, nên người thứ hai biến mất. Reviewer phát hiện bằng cách chạy thử một tệp như vậy. Cách sửa: mỗi dòng không có mã là một hồ sơ riêng.
-- *Test xanh nhưng sai yêu cầu.* Bảng chỉ số trong báo cáo để 11pt, trong khi đề yêu cầu từ 12pt. Test vẫn qua vì chỉ kiểm trong trang có chuỗi "12pt". Reviewer phát hiện khi đọc CSS và xem bản PDF in thử, kèm các chữ bị gãy giữa từ ("Creatini/ne", "µmol/ L"). Cách sửa: test quét mọi cỡ chữ trong CSS, rồi in lại để kiểm.
-- *Báo cáo vẫn in khi dữ liệu vô lý.* Lượt review cuối thử thêm: họ tên trống vẫn ra "Sẵn sàng" và in báo cáo không tên; ngày sinh trùng ngày lấy máu cho ra tuổi sinh học −3,9. Cách sửa: họ tên trống là thiếu dữ liệu; tuổi ngoài 18–120 hoặc tuổi sinh học ≤ 0 thì chuyển "Cần kiểm tra lại". Đề không cho ngưỡng tuổi, nên 18–120 là giả định của tôi (ghi trong REQUIREMENTS.md).
-- Kế hoạch do chính AI viết cũng sai một chỗ: lưu hệ số glucose là 1/18,016 (không chính xác). Reviewer bắt được, nên tôi đổi sang phép chia.
+### Những lần AI sai
+- Bản đầu làm tròn số trong câu báo lỗi, nên albumin 19,999 hiện thành "Albumin 20 g/L ngoài miền hợp lý 20–60", tự mâu thuẫn, còn glucose 36 mg/dL hiện "2 mmol/L". Agent review thử các giá trị sát biên thì thấy. Giờ giá trị không quy đổi được in nguyên văn, giá trị đã quy đổi thì làm tròn ra phía ngoài miền.
+- Hai dòng cùng ngày, đều bỏ trống mã khách, bị gộp thành một hồ sơ và người thứ hai biến mất. Agent review tạo một tệp như vậy để chạy thử. Bây giờ mỗi dòng không có mã là một hồ sơ riêng.
+- Bảng chỉ số trong báo cáo để 11pt, đề yêu cầu từ 12pt, vậy mà test vẫn xanh vì nó chỉ tìm chuỗi "12pt" trong trang. Agent review đọc CSS và xem bản PDF in thử thì thấy, kèm mấy chữ bị gãy giữa từ ("Creatini/ne", "µmol/ L"). Test hiện quét mọi cỡ chữ trong CSS, và tôi in lại để kiểm.
+- Lượt review cuối thử thêm hai ca: họ tên trống vẫn ra "Sẵn sàng" và in báo cáo không tên; ngày sinh trùng ngày lấy máu cho ra tuổi sinh học −3,9. Họ tên trống giờ là thiếu dữ liệu. Tuổi ngoài 18–120 hoặc tuổi sinh học ≤ 0 thì chuyển "Cần kiểm tra lại". Đề không cho ngưỡng tuổi, nên 18–120 là giả định của tôi (ghi trong REQUIREMENTS.md).
+- Kế hoạch do chính AI viết lưu hệ số glucose là 1/18,016, một số thập phân vô hạn nên bị làm tròn ngầm. Agent review bắt được, nên tôi đổi sang phép chia cho 18,016.
 
-**Dữ liệu đã đưa vào công cụ nào:** chỉ có PDF đề bài và `lab_batch.csv` (toàn bộ hư cấu), đưa vào Claude Code. Không có khóa API hay dữ liệu thật nào. Log của app không ghi họ tên hay số điện thoại, và có test kiểm điều này.
+### Dữ liệu đã đưa vào công cụ nào
+Chỉ có PDF đề bài và `lab_batch.csv` (toàn bộ hư cấu), đưa vào Claude Code. Không có khóa API hay dữ liệu thật nào. Log của app không ghi họ tên hay số điện thoại, và có test kiểm điều này.
 
 ## 4. Nếu có thêm một ngày
 
