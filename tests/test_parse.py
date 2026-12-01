@@ -1,0 +1,99 @@
+import csv
+import io
+from pathlib import Path
+
+import pytest
+
+from app.rules.models import FileError
+from app.rules.parse import parse_csv, parse_csv_with_extras
+from app.rules.spec import REQUIRED_COLUMNS
+from tests.helpers import BASE_ROW, make_csv
+
+SAMPLE = Path(__file__).resolve().parent.parent / "data" / "lab_batch.csv"
+
+
+def test_sample_file_8_rows():
+    rows = parse_csv(SAMPLE.read_bytes())
+    assert len(rows) == 8
+    assert [r.line_no for r in rows] == list(range(2, 10))
+    assert all(r.shape_error is None for r in rows)
+    assert rows[0].cells["client_code"] == "BGT-001"
+    assert set(rows[0].cells) == set(REQUIRED_COLUMNS)
+
+
+def test_bom_crlf_whitespace_same_as_clean():
+    clean = parse_csv(make_csv([BASE_ROW]))
+    spaced = {k: f"  {v} " for k, v in BASE_ROW.items()}
+    dirty = parse_csv(make_csv([spaced], bom=True, crlf=True))
+    assert [r.cells for r in dirty] == [r.cells for r in clean]
+
+
+def test_header_case_space_and_order():
+    cols = list(reversed(REQUIRED_COLUMNS))
+    header = ",".join(f" {c.upper()} " for c in cols)
+    line = ",".join(BASE_ROW[c] for c in cols)
+    rows = parse_csv((header + "\n" + line + "\n").encode())
+    assert rows[0].cells == BASE_ROW
+
+
+def test_missing_column_message():
+    cols = [c for c in REQUIRED_COLUMNS if c != "rdw_pct"]
+    data = (",".join(cols) + "\n" + ",".join(BASE_ROW[c] for c in cols) + "\n").encode()
+    with pytest.raises(FileError) as e:
+        parse_csv(data)
+    assert "rdw_pct" in str(e.value)
+    assert str(e.value).startswith("Tệp thiếu cột: ")
+
+
+def test_not_utf8():
+    data = make_csv([BASE_ROW]).replace("Trần".encode(), "Tr\u00e2\u0300n".encode("cp1258"))
+    with pytest.raises(FileError) as e:
+        parse_csv(data)
+    assert "UTF-8" in str(e.value)
+
+
+def test_empty_and_header_only():
+    for data in (b"", make_csv([]), b"\n\n"):
+        with pytest.raises(FileError) as e:
+            parse_csv(data)
+        assert str(e.value) == "Tệp không có dòng dữ liệu nào."
+
+
+def test_blank_lines_skipped():
+    text = make_csv([BASE_ROW]).decode()
+    header, row = text.strip().split("\n")
+    data = f"{header}\n\n{row}\n \n,,,\n{row}\n".encode()
+    rows = parse_csv(data)
+    assert [r.line_no for r in rows] == [3, 6]
+
+
+def test_blank_lines_only_after_header_is_empty():
+    header = ",".join(REQUIRED_COLUMNS)
+    with pytest.raises(FileError):
+        parse_csv(f"{header}\n\n,,,\n".encode())
+
+
+def test_short_row_shape_error():
+    header = ",".join(REQUIRED_COLUMNS)
+    data = f"{header}\na,b,c\n".encode()
+    rows = parse_csv(data)
+    assert rows[0].line_no == 2
+    assert rows[0].shape_error == "Dòng có 3 ô, cần 19"
+
+
+def test_long_row_shape_error():
+    header = ",".join(REQUIRED_COLUMNS)
+    data = f"{header}\n{','.join(['x'] * 20)}\n".encode()
+    assert parse_csv(data)[0].shape_error == "Dòng có 20 ô, cần 19"
+
+
+def test_extra_column_reported():
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(REQUIRED_COLUMNS + ["Ghi chu"])
+    w.writerow([BASE_ROW[c] for c in REQUIRED_COLUMNS] + ["hi"])
+    rows, extras = parse_csv_with_extras(buf.getvalue().encode())
+    assert extras == ["ghi chu"]
+    assert "ghi chu" not in rows[0].cells
+    assert rows[0].cells == BASE_ROW
+    assert rows[0].shape_error is None
