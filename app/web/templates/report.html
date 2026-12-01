@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Báo cáo sức khỏe - {{ v.client_code }}{% endblock %}
+{% block head_extra %}
+<style>
+@page { size: A4; margin: 12mm }
+.report{background:#fff;border:1px solid #d9d9d4;padding:1.2rem 1.5rem;font-size: 12pt;line-height:1.35;overflow-wrap:anywhere}
+.report h1{font-size:20pt;margin:0 0 .3rem}
+.report h2{font-size:14pt;margin:.7rem 0 .3rem}
+.who{margin:0 0 .6rem}
+.age{break-inside:avoid;margin-bottom:.4rem}
+.bar-row{display:flex;align-items:center;gap:.6rem;margin:.25rem 0}
+.bar-label{flex:0 0 38%}
+.bar-track{flex:1;background:#e3e3de;height:1.4rem;border-radius:4px;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{height:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar-chrono{background:#6b7c93}
+.bar-bio{background:#1f3a5f}
+.bar-value{flex:0 0 5.5rem;font-weight:700;text-align:right}
+.report table{break-inside:avoid;font-size:11pt}
+.report th,.report td{padding:.2rem .5rem}
+.report tr{break-inside:avoid}
+.talk,.disclaimer{break-inside:avoid}
+.talk ul{margin:.2rem 0;padding-left:1.3rem}
+.disclaimer{margin:.6rem 0 0;font-style:italic}
+.print-btn{margin-bottom:1rem}
+@media print{
+  body{background:#fff}
+  main{max-width:none;padding:0}
+  .report{border:0;padding:0}
+}
+</style>
+{% endblock %}
+{% block content %}
+<button type="button" class="print-btn no-print" onclick="window.print()">In báo cáo</button>
+<article class="report">
+<h1>Báo cáo sức khỏe</h1>
+<p class="who"><strong>{{ v.full_name }}</strong> · Mã khách: {{ v.client_code }} · Ngày lấy mẫu: {{ v.sample_date_text }}</p>
+<section class="age">
+  <div class="bar-row"><span class="bar-label">Tuổi theo năm sinh</span>
+    <div class="bar-track"><div class="bar bar-chrono" style="width: {{ v.bar_chrono_pct }}%"></div></div>
+    <span class="bar-value">{{ v.chrono_text }} tuổi</span></div>
+  <div class="bar-row"><span class="bar-label">{{ BIO_AGE_LABEL }}</span>
+    <div class="bar-track"><div class="bar bar-bio" style="width: {{ v.bar_bio_pct }}%"></div></div>
+    <span class="bar-value">{{ v.bio_text }} tuổi</span></div>
+  <p style="margin:.3rem 0 0">{{ v.diff_sentence }}</p>
+</section>
+<table>
+<thead><tr><th>Chỉ số</th><th>Kết quả</th><th>Đơn vị</th><th>Ý nghĩa</th></tr></thead>
+<tbody>
+{% for r in v.rows %}<tr><td>{{ r.label }}</td><td>{{ r.value_text }}</td><td>{{ r.unit }}</td><td>{{ r.explanation }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+<section class="talk">
+<h2>Điều nên trao đổi với bác sĩ</h2>
+<ul>{% for t in v.talk_points %}<li>{{ t }}</li>{% endfor %}</ul>
+</section>
+<p class="disclaimer">{{ v.disclaimer }}</p>
+</article>
+{% endblock %}

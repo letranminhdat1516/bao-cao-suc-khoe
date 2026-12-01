@@ -76,7 +76,7 @@ def test_clients_rows_and_report_link_only_ready(client):
     assert store.find("nope", "x") is None
 
 
-def test_import_stub(client):
+def test_import_error_page_keeps_nav(client):
     r = client.post("/import", files={"file": ("a.csv", b"x")})
-    assert r.status_code == 501
+    assert r.status_code == 400
     assert "Quay lại" in r.text and "<nav" in r.text

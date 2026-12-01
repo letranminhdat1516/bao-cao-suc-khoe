@@ -12,7 +12,7 @@
 <tbody>
 {% for r in batch.records %}
 <tr>
-  <td>{{ r.client_code }}</td>
+  <td>{% if r.client_code %}{{ r.client_code }}{% else %}(dòng {{ r.line_numbers|join(', ') }}){% endif %}</td>
   <td>{{ r.sample_date }}</td>
   <td><span class="badge {{ status_class[r.status] }}">{{ r.status.value }}</span></td>
   <td>
