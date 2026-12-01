@@ -97,3 +97,31 @@ def test_extra_column_reported():
     assert "ghi chu" not in rows[0].cells
     assert rows[0].cells == BASE_ROW
     assert rows[0].shape_error is None
+
+
+def test_multiline_quoted_cell_keeps_physical_line_numbers():
+    header = ",".join(REQUIRED_COLUMNS)
+    r1 = dict(BASE_ROW, full_name="Trần\nThị")
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=REQUIRED_COLUMNS, lineterminator="\n")
+    w.writerow(r1)
+    w.writerow(BASE_ROW)
+    data = (header + "\n" + buf.getvalue()).encode()
+    rows = parse_csv(data)
+    assert [r.line_no for r in rows] == [2, 4]
+
+
+def test_duplicate_required_column_rejected():
+    header = ",".join(REQUIRED_COLUMNS + ["Albumin"])
+    data = (header + "\n" + ",".join([BASE_ROW[c] for c in REQUIRED_COLUMNS] + ["1"]) + "\n").encode()
+    with pytest.raises(FileError) as e:
+        parse_csv(data)
+    assert str(e.value) == "Tệp có cột trùng tên: albumin"
+
+
+def test_duplicate_extra_column_listed_once():
+    header = ",".join(REQUIRED_COLUMNS + ["note", "NOTE"])
+    data = (header + "\n" + ",".join([BASE_ROW[c] for c in REQUIRED_COLUMNS] + ["a", "b"]) + "\n").encode()
+    rows, extras = parse_csv_with_extras(data)
+    assert extras == ["note"]
+    assert rows[0].cells == BASE_ROW
