@@ -2,7 +2,7 @@
 
 ## Setup
 - Base URL: `http://127.0.0.1:8000`
-- Start (from the repo root): `./run.sh`
+- Start: bấm đúp `Mo-ung-dung.command` (macOS) / `Mo-ung-dung.bat` (Windows), hoặc `./run.sh` — trình duyệt tự mở
 - Reset before a full run: restart the server (dữ liệu nằm trong bộ nhớ)
 - Login: none
 
