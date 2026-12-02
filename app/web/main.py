@@ -64,7 +64,7 @@ AI_REASONS = {  # fixed messages: the doctor screen never echoes free text from 
 
 # Hosts this app answers to. A fixed list (not "whatever Host says") defeats DNS rebinding: a hostile
 # domain resolved to 127.0.0.1 still sends its own name in Host/Origin and is refused.
-ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]", "testserver",
+ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1",
                  *filter(None, os.environ.get("ALLOWED_HOSTS", "").split(","))}
 
 
@@ -74,15 +74,17 @@ def _hostname(netloc: str) -> str:
 
 @app.middleware("http")
 async def same_origin_posts(request: Request, call_next):
-    """Refuse requests for unknown Host names (DNS rebinding), and refuse POSTs whose Origin/Referer is
-    not one of the allowed hosts (CSRF). Plain clients without these headers (curl, scripts) work."""
-    if _hostname(request.headers.get("host", "")) not in ALLOWED_HOSTS:
+    """Refuse requests for unknown Host names (DNS rebinding), and refuse POSTs whose Origin/Referer is not
+    exactly this app's own host:port (CSRF). Plain clients without these headers (curl, scripts) work."""
+    host = request.headers.get("host", "").lower()
+    if _hostname(host) not in ALLOWED_HOSTS:
         return render_error(request, 400, "Tên máy không hợp lệ",
                             "Hãy mở ứng dụng bằng địa chỉ http://127.0.0.1 hoặc http://localhost.")
     if request.method == "POST":
         for h in ("origin", "referer"):
             v = request.headers.get(h)
-            if v and urllib.parse.urlsplit(v).hostname not in ALLOWED_HOSTS:
+            # same full origin as this request (host AND port): another app on localhost:3000 is refused
+            if v and urllib.parse.urlsplit(v).netloc.lower() != host:
                 return render_error(request, 403, "Yêu cầu bị chặn",
                                     "Thao tác này chỉ thực hiện được từ chính ứng dụng.")
     return await call_next(request)

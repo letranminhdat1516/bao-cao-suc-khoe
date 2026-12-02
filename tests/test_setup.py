@@ -83,3 +83,15 @@ def test_localhost_names_are_accepted():
     for host in ("127.0.0.1:8000", "localhost:8001"):
         r = c.post("/setup/sample", headers={"Host": host, "Origin": f"http://{host}"}, follow_redirects=False)
         assert r.status_code == 303
+
+
+def test_other_local_app_on_another_port_is_refused():
+    r = c.post("/setup/sample", headers={"Host": "127.0.0.1:8000", "Origin": "http://127.0.0.1:3000"},
+               follow_redirects=False)
+    assert r.status_code == 403 and store.get_batch() is None
+
+
+def test_testserver_is_not_in_the_default_allowlist():
+    from pathlib import Path
+    import app.web.main as m
+    assert "testserver" not in Path(m.__file__).read_text(encoding="utf-8")
