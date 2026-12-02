@@ -19,6 +19,12 @@ URL: `/clients`
 4. BGT-007 row → Glucose 52 ngoài miền (R7)
 5. Mở trang báo cáo `/report/BGT-003/2026-11-22` → hàng CRP hiện "4 mg/L" (tệp ghi 0,4 mg/dL, đã quy đổi) (R6)
 
+## Flow 2b — Bác sĩ duyệt
+URL: `/doctor/BGT-004/2026-11-22`
+1. Bảng "Số liệu gốc và sau quy đổi" → giá trị và đơn vị gốc, cờ (R28)
+2. "Tuổi sinh học" kèm ghi chú PhenoAge → chỉ có ở màn hình bác sĩ (R28)
+3. Nút "Duyệt" → báo cáo mới mở và in được (R28)
+
 ## Flow 3 — Báo cáo & in
 URL: `/report/BGT-004/2026-11-22`
 1. Thanh so sánh tuổi → tuổi sinh học và chênh lệch (R21)

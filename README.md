@@ -1,75 +1,107 @@
-# Báo cáo tuổi sinh học từ kết quả xét nghiệm
+# Báo cáo sức khỏe một trang
 
-Ứng dụng web nhỏ: nhập tệp CSV kết quả xét nghiệm, phân loại từng khách (Sẵn sàng / Thiếu dữ liệu / Cần kiểm tra lại) và in báo cáo 1 trang A4 cho khách Sẵn sàng.
-Không tự sửa hay đoán số liệu: nghi ngờ thì báo "Cần kiểm tra lại" kèm lý do.
-Toàn bộ dữ liệu trong `data/` là dữ liệu giả.
+Ứng dụng web nhận tệp CSV kết quả xét nghiệm máu, kiểm từng hồ sơ, rồi in cho mỗi khách đạt chuẩn một báo cáo A4 dễ đọc với người trên 50 tuổi. App không đoán và không sửa số liệu: hồ sơ nào nghi ngờ được đưa về **Cần kiểm tra lại**, kèm lý do cụ thể.
 
-## Mở ứng dụng (không cần biết lập trình)
+Bài thực hành vòng 2, vị trí Junior Software Engineer (Health-Tech). Toàn bộ dữ liệu trong repo là dữ liệu hư cấu của đề.
 
-Máy cần có **Python 3.11 trở lên** ([tải tại python.org](https://www.python.org/downloads/). Trên Windows, khi cài nhớ tick "Add python.exe to PATH").
+![Python](https://img.shields.io/badge/python-3.11%2B-0b7d61) ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-0b7d61) ![tests](https://img.shields.io/badge/tests-184%20passed-0b7d61) ![license](https://img.shields.io/badge/data-h%C6%B0%20c%E1%BA%A5u-55615d)
 
-| Máy | Cách mở |
+| Bản nộp | Ở đâu |
 |---|---|
-| macOS | Bấm đúp **`Mo-ung-dung.command`**. Lần đầu macOS có thể chặn: chuột phải vào file, chọn **Open**, rồi chọn **Open** lần nữa. |
-| Windows | Bấm đúp **`Mo-ung-dung.bat`**. |
-| Terminal (mọi máy) | `./run.sh` |
+| 3 báo cáo PDF (BGT-001, 003, 004) | [`deliverables/`](deliverables/) |
+| Video demo 2:10 | `deliverables/video-demo.mp4` (gửi kèm email, không nằm trong git) · phụ đề [`video-demo.srt`](deliverables/video-demo.srt) |
+| Ghi chú bài làm | [`GHI-CHU.md`](GHI-CHU.md) |
+| Yêu cầu, kiến trúc, kế hoạch | [`REQUIREMENTS.md`](REQUIREMENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`PLAN.md`](PLAN.md) |
 
-Lần đầu mất khoảng 1 phút để cài thư viện, các lần sau mở ngay. Trình duyệt tự mở trang ứng dụng; nếu không, mở địa chỉ hiện trong cửa sổ đen (thường là http://127.0.0.1:8000). Muốn tắt thì đóng cửa sổ đen đó.
+## Chạy ứng dụng
+
+Cần **Python 3.11 trở lên** ([python.org](https://www.python.org/downloads/)). Lần đầu mất khoảng một phút để cài thư viện; app tự mở trình duyệt.
+
+| Cách | Lệnh | Ghi chú |
+|---|---|---|
+| macOS, bấm đúp | `Mo-ung-dung.command` | Lần đầu macOS có thể chặn: chuột phải, chọn **Open** |
+| Windows, bấm đúp | `Mo-ung-dung.bat` | Khi cài Python nhớ tick "Add python.exe to PATH" |
+| Terminal | `./run.sh` | Tự chọn cổng trống từ 8000; `NO_BROWSER=1` để không mở trình duyệt |
+| Docker + PostgreSQL | `docker compose up --build` | Dữ liệu, trạng thái duyệt và đoạn AI giữ lại sau khi khởi động lại |
+
+Đoạn diễn giải AI là tùy chọn: cài [Ollama](https://ollama.com) rồi `ollama pull qwen2.5:3b`. Không có Ollama thì app vẫn chạy đầy đủ, chỉ không có đoạn này.
 
 ### Cách dùng
-1. **Nhập tệp**: bấm "Chọn tệp", chọn tệp CSV của phòng xét nghiệm (tệp mẫu: `data/lab_batch.csv`), bấm **Nhập tệp**.
-2. **Danh sách khách**: mỗi khách có trạng thái **Sẵn sàng** (xanh), **Thiếu dữ liệu** (vàng) hoặc **Cần kiểm tra lại** (đỏ), kèm lý do.
-3. Khách **Sẵn sàng** có nút **Xem báo cáo**. Mở ra rồi bấm **In báo cáo**, chọn máy in hoặc "Lưu thành PDF" (khổ A4).
 
-Ứng dụng chỉ chạy trên máy này (không ai khác truy cập được), không cần đăng nhập. Dữ liệu không được lưu: tắt ứng dụng là mất, lần sau nhập lại tệp.
+1. **Nhập tệp:** chọn hoặc kéo thả tệp CSV (tệp mẫu `data/lab_batch.csv`), bấm **Nhập tệp**.
+2. **Danh sách khách:** mỗi hồ sơ có trạng thái **Sẵn sàng**, **Thiếu dữ liệu** hoặc **Cần kiểm tra lại**, kèm lý do.
+3. **Bác sĩ duyệt:** mở **Bác sĩ duyệt**, xem số liệu gốc, đơn vị gốc, giá trị sau quy đổi, miền hợp lý và các cờ, rồi bấm **Duyệt**.
+4. **In báo cáo:** sau khi duyệt, mở báo cáo, chuyển tiếng Việt / English nếu cần, bấm **In báo cáo** (khổ A4).
 
-## Chạy (cho lập trình viên)
-```
-./run.sh
-```
-Cần Python >= 3.11. `run.sh` chọn python3.13/3.12/3.11/python3 đầu tiên đủ phiên bản, không có thì báo "Cần Python 3.11 trở lên". Lần đầu nó tự tạo `.venv` và cài thư viện đã ghim phiên bản, chọn cổng trống từ 8000 trở lên và mở trình duyệt (đặt `NO_BROWSER=1` để không mở). Server chỉ nghe 127.0.0.1; dữ liệu giữ trong bộ nhớ (chỉ lần nhập gần nhất).
-
-## Chạy test
-```
-.venv/bin/pytest   # 162 test
-```
-`.venv` do `run.sh` tạo ở lần chạy đầu; hoặc tự tạo: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
-
-Kiểm tra đầu-cuối qua HTTP (cần app đang chạy bằng `./run.sh`):
-```
-.venv/bin/python scripts/e2e_sample.py   # tệp mẫu: 7 trạng thái, tuổi sinh học, cờ
-.venv/bin/python scripts/e2e_hidden.py   # "tệp ẩn" giả lập: 34 ca bẫy + 5 kiểm tổng hợp, kết quả mong đợi lấy từ đề bài
-```
-Lưu ý: hai script này nạp tệp mới vào app, thay danh sách đang có.
-
-## Xuất 3 PDF
-```
-scripts/make_pdfs.sh
-```
-Cần Google Chrome. Script chạy server tạm ở cổng 8011, nhập `data/lab_batch.csv`, in BGT-001/003/004 ra `deliverables/` và báo lỗi nếu PDF nào không đúng 1 trang.
-
-## Cấu trúc
-`app/rules` là phần luật thuần (đọc CSV, kiểm tra, quy đổi đơn vị, tính tuổi, cờ), không phụ thuộc web. `app/report` dựng nội dung và lời văn báo cáo. `app/web` là FastAPI + Jinja2 (trang nhập tệp, danh sách, báo cáo). Test ở `tests/`.
+Hai tệp sai để thử: `data/mau-du-lieu-sai.csv` (13 hồ sơ, đủ kiểu lỗi theo dòng) và `data/mau-sai-cot.csv` (thiếu cột, app từ chối cả tệp).
 
 ## Quy tắc phân loại
-- Có lỗi "kiểm tra lại" thì **Cần kiểm tra lại**; không thì có ô thiếu thì **Thiếu dữ liệu**; không thì **Sẵn sàng**. Luôn liệt kê đủ mọi lý do.
-- Ô trống (9 chỉ số, Họ tên, Giới tính, ngày sinh, ngày lấy mẫu) = **Thiếu dữ liệu**.
-- Giá trị không phải số dương (`<0.2`, chữ, `5,2`, số âm), đơn vị lạ hoặc thiếu đơn vị = cần kiểm tra lại.
-- Đơn vị không phân biệt hoa/thường, `umol/L` = `µmol/L`; quy đổi về đơn vị chuẩn rồi mới kiểm miền hợp lý (tính cả hai đầu).
-- Ngày sai định dạng, không tồn tại, lấy máu trước ngày sinh hoặc sau ngày nhập tệp; mã khách trống; giới tính có nhưng không phải F/M = cần kiểm tra lại.
-- Tuổi tính từ ngày sinh ngoài 18–120, hoặc tuổi sinh học tính ra ≤ 0 = cần kiểm tra lại (không in tuổi sinh học).
-- Trùng (mã, ngày) mà khác nhau ở bất kỳ ô nào = cần kiểm tra lại; trùng y hệt thì gộp một và ghi chú. Cùng mã khác họ tên/ngày sinh/giới = cần kiểm tra lại.
-- Cờ: albumin < 35, glucose >= 7,0, CRP > 5, RDW >= 14,5 (trên giá trị đã quy đổi).
 
-## Truy vết yêu cầu (Must)
+Trạng thái được tính từ danh sách lỗi của hồ sơ, không có bước chuyển tay:
 
-Bằng chứng chạy ngày 02/12/2026 trên nhánh `feat/app`:
-- `.venv/bin/pytest -q` → **162 passed**.
-- `scripts/e2e_sample.py` → tệp mẫu đúng 7 trạng thái; 001 = 48,4 / 003 = 41,0 / 004 = 86,4 (3 cờ); `/report/BGT-002/...` → 404.
-- `scripts/e2e_hidden.py` → **39 checks, 0 failed**.
-- `scripts/make_pdfs.sh` → 3 PDF, mỗi bản 1 trang.
-- Clone sạch → `./run.sh` lên (tự chọn cổng 8001 vì 8000 bận), `/healthz` ok, nhập tệp mẫu 303, pytest trong clone 160 passed (trước bản sửa PDF lớn).
-- Trình duyệt thật (Chrome): chọn `BGT-001.pdf` → "Tệp này không phải tệp CSV kết quả xét nghiệm (có vẻ là tệp PDF)…"; chọn `lab_batch.csv` → danh sách 7 hồ sơ.
+- Có ít nhất một lỗi "sai" thì **Cần kiểm tra lại**; không có lỗi sai nhưng có ô trống thì **Thiếu dữ liệu**; còn lại là **Sẵn sàng**. Cột lý do luôn liệt kê đủ mọi lỗi.
+- **Thiếu dữ liệu:** ô trống ở 9 chỉ số, họ tên, giới tính, ngày sinh hoặc ngày lấy mẫu.
+- **Cần kiểm tra lại:** giá trị không phải số đo (`<0.2`, `5,2`, chữ, số âm, `1e3`); đơn vị lạ hoặc thiếu; giá trị ngoài miền hợp lý sau quy đổi (tính cả hai đầu); ngày sai hoặc ở tương lai; ngày lấy máu trước ngày sinh; giới tính khác F/M; tuổi ngoài 18–120 hoặc tuổi sinh học ≤ 0; hai dòng cùng mã, cùng ngày nhưng khác số liệu; cùng mã nhưng khác họ tên hoặc ngày sinh.
+- Hai dòng giống hệt từng ô được gộp làm một, có ghi chú.
+- **Cờ** (trên giá trị đã quy đổi): albumin < 35, glucose ≥ 7,0, CRP > 5, RDW ≥ 14,5.
+- Quy đổi, miền và cờ dùng `Decimal`, nên biên luôn chính xác (126,112 mg/dL glucose ra đúng 7,0 mmol/L và bật cờ).
+
+## Kiến trúc
+
+```mermaid
+flowchart LR
+  CSV[Tệp CSV] --> P[parse.py<br/>BOM, CRLF, loại tệp, cột]
+  P --> G[group.py<br/>trùng lặp, nhầm khách]
+  G --> V[validate.py<br/>ô trống, số, đơn vị, miền, ngày]
+  V --> S{pipeline.py<br/>trạng thái}
+  S -- Sẵn sàng --> A[phenoage.py + flags.py<br/>tuổi sinh học, cờ]
+  A --> D[Màn hình bác sĩ<br/>Duyệt]
+  D --> R[Báo cáo A4<br/>Việt / Anh]
+  D -. tùy chọn .-> AI[narrative.py<br/>Ollama, kiểm số]
+  AI -.-> R
+  S -- Thiếu / Kiểm tra lại --> L[Danh sách kèm lý do]
+```
+
+| Thư mục | Vai trò |
+|---|---|
+| `app/rules/` | Toàn bộ luật nghiệp vụ, Python thuần, không phụ thuộc web. Bảng `spec.py` khai báo đơn vị, hệ số, miền và cờ: đổi một ngưỡng là sửa một dòng |
+| `app/report/` | Dữ liệu và lời văn báo cáo (tiếng Việt, tiếng Anh), định dạng số |
+| `app/ai/` | Đoạn diễn giải AI và bộ kiểm |
+| `app/web/` | FastAPI + Jinja2, lưu trữ (bộ nhớ hoặc PostgreSQL), giao diện, font Be Vietnam Pro đóng gói sẵn |
+| `tests/` | 184 test pytest |
+| `scripts/` | Kiểm tra đầu-cuối qua HTTP, xuất 3 PDF |
+
+Hợp đồng duy nhất giữa web và luật là `process_batch(data: bytes, today: date) -> Batch`.
+
+### Đoạn diễn giải AI
+
+Bác sĩ bấm **Tạo đoạn diễn giải** trên màn hình bác sĩ. Model `qwen2.5:3b` chạy trên máy qua Ollama viết hai câu cho khách. Đoạn văn chỉ được lưu và hiện trên báo cáo khi qua đủ các kiểm:
+
+- mọi con số trong đoạn có trong dữ liệu của khách, và phải có đúng tuổi sinh học;
+- không có từ cấm, không có từ chẩn đoán, không lẫn tiếng nước khác, tối đa 3 câu và 300 ký tự;
+- cùng đầu vào ra cùng đoạn văn: lần đầu chạy với temperature 0, thử lại với seed cố định, kết quả được lưu theo mã băm của dữ liệu.
+
+Với model 3B, các đoạn sinh ra cho tệp mẫu hiện đều bị loại (lẫn từ tiếng Indonesia, dài quá), nên báo cáo hiện không có đoạn AI. Đổi model bằng biến `OLLAMA_MODEL`, ví dụ `qwen2.5:7b`.
+
+## Kiểm thử
+
+```bash
+.venv/bin/pytest                          # 184 test (1 test PostgreSQL chạy khi có DATABASE_URL)
+.venv/bin/python scripts/e2e_sample.py    # cần app đang chạy: tệp mẫu qua HTTP
+.venv/bin/python scripts/e2e_hidden.py    # "tệp ẩn" giả lập: 34 ca bẫy, 39 phép kiểm
+scripts/make_pdfs.sh                      # in 3 báo cáo bằng Chrome, báo lỗi nếu PDF nào khác 1 trang
+```
+
+`.venv` do `run.sh` tạo ở lần chạy đầu; hoặc `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`. Hai script `e2e_*` nạp tệp mới vào app và thay danh sách đang có.
+
+Bằng chứng chạy ngày 02/12/2026:
+
+- `pytest`: **184 passed, 1 skipped** (test PostgreSQL, đã kiểm tay bằng Docker ở dòng R29).
+- `e2e_sample.py`: đúng 7 trạng thái; tuổi sinh học BGT-001 = 48,4, BGT-003 = 41,0, BGT-004 = 86,4 (3 cờ); báo cáo BGT-002 trả 404.
+- `e2e_hidden.py`: **39 checks, 0 failed**.
+- `make_pdfs.sh`: 3 PDF, mỗi bản 1 trang. Bản tiếng Anh và ca 4 cờ kèm đoạn AI dài nhất cũng 1 trang.
+
+## Truy vết yêu cầu
 
 | ID | Nội dung | Code | Test / bằng chứng | Trạng thái |
 |---|---|---|---|---|
@@ -96,14 +128,24 @@ Bằng chứng chạy ngày 02/12/2026 trên nhánh `feat/app`:
 | R21 | Báo cáo 1 trang A4 | `app/report/view.py`, `report.html` | `test_report.py` (content, 001, 004); `scripts/make_pdfs.sh` 3 × 1 trang; mở PDF xem bằng mắt | ✅ |
 | R22 | Lời văn, không từ cấm, thân ≥ 12pt | `app/report/texts.py` | `test_view.py::test_all_texts_free_of_banned_words`; `test_report.py::test_no_font_size_below_12pt` | ✅ |
 | R23 | Không PII trong URL/log | `app/web/main.py`, `logging_setup.py` | `test_web_flow.py::test_no_pii_in_logs`, `test_clients_hrefs_have_no_names`; e2e_hidden kiểm link | ✅ |
-| R24 | Chạy một lệnh | `run.sh`, `Mo-ung-dung.command`, `Mo-ung-dung.bat` | clone sạch: `./run.sh` → healthz ok (macOS). `Mo-ung-dung.bat` (Windows) **chưa chạy thử** | ⚠️ |
-| R25 | Test tính toán và phân loại | `tests/`, `scripts/e2e_*.py` | 160 passed; e2e 39/39 | ✅ |
+| R24 | Chạy một lệnh | `run.sh`, `Mo-ung-dung.command`, `Mo-ung-dung.bat`, `compose.yaml` | Clone sạch: `./run.sh` lên, `/healthz` ok (macOS). `docker compose up --build` lên, healthz ok. `Mo-ung-dung.bat` chưa chạy trên máy Windows thật | ⚠️ |
+| R25 | Test tính toán và phân loại | `tests/`, `scripts/e2e_*.py` | 184 passed; e2e 39/39 | ✅ |
 | R26 | Commit theo từng bước | git | `git log --oneline master..feat/app` | ✅ |
-| R27 | 3 PDF, video, GHI-CHU | `deliverables/`, `GHI-CHU.md` | 3 PDF có. **Video chưa quay.** GHI-CHU còn 1 chỗ `TODO(bạn)` | ⚠️ |
+| R27 | 3 PDF, video, GHI-CHU | `deliverables/`, `GHI-CHU.md` | 3 PDF (mỗi bản 1 trang), `video-demo.mp4` 2:10 (gửi kèm, không nằm trong git), GHI-CHU 2 trang | ✅ |
+| R28 (điểm cộng) | Màn hình bác sĩ, bấm Duyệt mới in được | `app/web/main.py`, `doctor.html`, `locked.html`, `store.approve` | `test_bonus.py` (report_locked_until_doctor_approves, cannot_approve_not_ready, doctor_screen_shows_raw_values…, formula_name_never_on_client_report) | ✅ |
+| R29 (điểm cộng) | Docker + PostgreSQL | `Dockerfile`, `compose.yaml`, `app/web/store.py`, `serialize.py` | `docker compose up --build`: nhập, duyệt, khởi động lại app, báo cáo vẫn mở được; `test_bonus.py::test_batch_json_roundtrip_is_lossless` | ✅ |
+| R30 (điểm cộng) | Báo cáo song ngữ Việt / Anh | `app/report/texts_en.py`, `view.py`, `report.html` | `test_bonus.py::test_english_report`, `test_english_texts_cover_every_indicator_and_flag`; bản EN in 1 trang | ✅ |
+| R31 (điểm cộng) | Đoạn diễn giải AI chạy trên máy, kiểm số, tất định | `app/ai/narrative.py` | `test_bonus.py` (check_rejects ×6, same_input_same_paragraph…, bad_paragraph_is_never_stored…, model_unavailable…) | ⚠️ cơ chế xong; model 3B chưa viết đạt chuẩn nên báo cáo hiện không có đoạn AI |
+## Bảo vệ thông tin cá nhân
 
-## Chưa làm / tiếp theo
-- **Video ≤ 5 phút:** chưa quay; kịch bản ở `DEMO_FLOWS.md`.
-- **Windows:** `Mo-ung-dung.bat` chưa được chạy thử trên máy Windows; bản này luôn dùng cổng 8000.
-- **Font:** Be Vietnam Pro tải từ Google Fonts; máy offline dùng font hệ thống (PDF nộp đã in sẵn).
-- **Điểm cộng chưa làm:** màn hình bác sĩ + Duyệt, đoạn diễn giải AI, song ngữ, Docker.
-- Lưu trong bộ nhớ: tắt app là mất danh sách; chưa có PostgreSQL.
+- URL chỉ dùng mã khách và ngày, không dùng họ tên.
+- Log chỉ ghi số dòng, mã khách và số hồ sơ theo trạng thái; có test kiểm log không chứa họ tên, số điện thoại.
+- Không commit dữ liệu sinh ra khi chạy, khóa hay mật khẩu. PostgreSQL trong `compose.yaml` không mở cổng ra ngoài và không cần mật khẩu trong repo.
+- Server chỉ nghe `127.0.0.1`; không có đăng nhập vì app chạy trên máy phòng khám.
+
+## Giới hạn
+
+- `Mo-ung-dung.bat` chưa được chạy thử trên máy Windows thật.
+- Model AI 3B chưa viết được đoạn đạt chuẩn cho tệp mẫu; cơ chế kiểm đã chạy đúng, model lớn hơn sẽ cho kết quả tốt hơn.
+- `./run.sh` lưu trong bộ nhớ (tắt app là mất); bản Docker lưu vào PostgreSQL.
+- Việc duyệt không gắn với tài khoản bác sĩ cụ thể, vì app chưa có đăng nhập.

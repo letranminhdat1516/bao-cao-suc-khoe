@@ -43,7 +43,9 @@ Chỉ có PDF đề bài và `lab_batch.csv` (toàn bộ hư cấu), đưa vào 
 
 ## 4. Nếu có thêm một ngày
 
-- Màn hình bác sĩ: xem số và đơn vị gốc, các cờ, công thức; bấm "Duyệt" thì mới in được báo cáo.
+Màn hình bác sĩ, báo cáo song ngữ, Docker kèm PostgreSQL và đoạn diễn giải AI (có bộ kiểm số) đã làm xong ở cuối bài. Việc tiếp theo:
+
+- Thử model lớn hơn (qwen2.5:7b) cho đoạn AI. Với model 3B, mọi đoạn sinh cho tệp mẫu đều bị bộ kiểm loại vì lẫn từ tiếng Indonesia hoặc dài quá.
+- Đăng nhập cho bác sĩ, để mỗi lần duyệt gắn với một người cụ thể.
 - Đánh dấu nhẹ các chỉ số có cờ ngay trong bảng của báo cáo.
-- Đóng gói Docker. Lưu các lô nhập vào PostgreSQL thay vì bộ nhớ.
-- Test in PDF tự động trong CI (Playwright), thay cho script chạy tay.
+- Đưa phần in PDF và đếm trang vào CI, thay cho script chạy tay.

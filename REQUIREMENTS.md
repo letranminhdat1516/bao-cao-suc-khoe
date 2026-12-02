@@ -54,17 +54,17 @@ Nguyên tắc gốc (§4.1): **không bịa, không tự sửa số liệu; khi 
 
 | ID | Requirement | Source (brief line) | Acceptance criterion | MoSCoW | Fake/simplify? |
 |---|---|---|---|---|---|
-| R28 | Màn hình bác sĩ: số liệu + đơn vị gốc, cờ, công thức; bấm "Duyệt" thì báo cáo mới in được | §2.2 | Chưa duyệt → trang báo cáo hiện "Chưa được bác sĩ duyệt", không in | Could | Duyệt lưu trong bộ nhớ, không đăng nhập |
-| R29 | Docker | §2.2 | `docker compose up` chạy được | Could | — |
-| R30 | Song ngữ Việt–Anh | §2.2 | Bật `?lang=en` | Won't (lần này) | — |
-| R31 | Đoạn diễn giải do AI viết, mọi con số có trong dữ liệu, đầu vào giống → đầu ra giống | §2.2 | — | Won't (lần này) | — |
+| R28 | Màn hình bác sĩ: số liệu + đơn vị gốc, cờ, công thức; bấm "Duyệt" thì báo cáo mới in được | §2.2 | Chưa duyệt → trang báo cáo hiện "Chưa được bác sĩ duyệt", không in | Could → đã làm | Duyệt lưu trong bộ nhớ hoặc PostgreSQL, không đăng nhập |
+| R29 | Docker | §2.2 | `docker compose up` chạy được (kèm PostgreSQL) | Could → đã làm | — |
+| R30 | Song ngữ Việt–Anh | §2.2 | Bật `?lang=en` | Won't → đã làm | — |
+| R31 | Đoạn diễn giải do AI viết, mọi con số có trong dữ liệu, đầu vào giống → đầu ra giống | §2.2 | Bộ kiểm số + cache; Ollama local | Won't → đã làm cơ chế | Model 3B chưa đạt chuẩn |
 
 ## Faked / simplified / left out (and why)
 - **Lưu trữ trong bộ nhớ, chỉ giữ lần nhập gần nhất** (không PostgreSQL): đề không yêu cầu lưu; ít phụ thuộc hơn = chạy một lệnh chắc chắn hơn.
 - **Không đăng nhập** (kể cả màn hình bác sĩ nếu làm): app chạy trên máy người chấm, không có người dùng thật.
 - **In PDF bằng chức năng in của trình duyệt** (không thư viện PDF phía server): đề nói "in ra PDF từ trình duyệt".
 - **Không tự sửa / suy đoán số** (vd. 52 → 5,2; `<0.2` → 0,2): cấm rõ trong §4.1.
-- **R30 song ngữ, R31 AI diễn giải: bỏ** — đề ưu tiên "nhỏ, đúng, rõ ràng"; AI viết văn là nguồn sai số dễ bị trừ điểm.
+- **R30 song ngữ, R31 AI diễn giải:** làm sau cùng, khi mọi Must đã xong. Đoạn AI chỉ hiện khi qua bộ kiểm số.
 - **Không kiểm tra tuổi < 50**: đề nói phòng khám cho người từ 50 tuổi nhưng không ra rule; công thức vẫn tính được → không chặn, chỉ ghi trong GHI-CHU.
 
 ## Open questions / assumptions
