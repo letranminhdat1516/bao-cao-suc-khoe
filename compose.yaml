@@ -1,0 +1,33 @@
+# docker compose up --build  ->  http://127.0.0.1:8000
+# app + PostgreSQL: imported batches, doctor approvals and AI paragraphs survive a restart.
+# The AI paragraph uses Ollama on the host (optional): ollama pull qwen2.5:3b
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: health
+      POSTGRES_USER: health
+      # no password is committed: the database has no published port and only accepts
+      # connections from the compose network (trust auth inside that private network)
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U health -d health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://health@db:5432/health
+      OLLAMA_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8000:8000"
+volumes:
+  dbdata:
