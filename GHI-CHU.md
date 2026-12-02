@@ -24,7 +24,7 @@ Cho tệp ẩn, tôi viết test cho những thứ tệp thật hay gặp: BOM v
 
 ## 3. Dùng AI ra sao
 
-Tôi dùng Claude Code. Một phiên chính lo phân tích, viết requirements, kiến trúc và kế hoạch. Mỗi task giao cho một agent con viết code theo TDD, rồi một agent khác review trước khi sang task sau. Ba phần dễ sai nhất (kiểm từng dòng, pipeline, báo cáo) được review bằng model mạnh hơn, và cuối cùng có một lượt review cả nhánh. Tôi duyệt requirements, kiến trúc và kế hoạch trước khi cho viết code. <!-- TODO(bạn): sửa câu này nếu không đúng việc bạn đã làm -->
+Tôi dùng Claude Code. Một phiên chính lo phân tích, viết requirements, kiến trúc và kế hoạch. Mỗi task giao cho một agent con viết code theo TDD, rồi một agent khác review trước khi sang task sau. Ba phần dễ sai nhất (kiểm từng dòng, pipeline, báo cáo) được review bằng model mạnh hơn, và cuối cùng có một lượt review cả nhánh. Tôi duyệt requirements, kiến trúc và kế hoạch trước khi cho viết code.
 
 ### Ba yêu cầu quan trọng nhất (nguyên văn tôi gõ)
 1. `phân tích đề bài`, kèm PDF và CSV. AI chỉ ra từng dòng trong tệp là một bẫy, và chạy thử công thức để xác nhận hai mốc của đề trước khi viết dòng code nào.
