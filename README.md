@@ -4,7 +4,7 @@
 
 Bài thực hành vòng 2, vị trí Junior Software Engineer (Health-Tech). Toàn bộ dữ liệu trong repo là dữ liệu hư cấu của đề.
 
-![Python](https://img.shields.io/badge/python-3.11%2B-0b7d61) ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-0b7d61) ![tests](https://img.shields.io/badge/tests-205%20passed-0b7d61) ![license](https://img.shields.io/badge/data-h%C6%B0%20c%E1%BA%A5u-55615d)
+![Python](https://img.shields.io/badge/python-3.11%2B-0b7d61) ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-0b7d61) ![tests](https://img.shields.io/badge/tests-207%20passed-0b7d61) ![license](https://img.shields.io/badge/data-h%C6%B0%20c%E1%BA%A5u-55615d)
 
 | Bản nộp | Ở đâu |
 |---|---|
@@ -88,7 +88,7 @@ flowchart LR
 | `app/report/` | Dữ liệu và lời văn báo cáo (tiếng Việt, tiếng Anh), định dạng số |
 | `app/ai/` | Đoạn diễn giải AI và bộ kiểm |
 | `app/web/` | FastAPI + Jinja2, lưu trữ (bộ nhớ hoặc PostgreSQL), giao diện, trang Thiết lập, font Be Vietnam Pro đóng gói sẵn |
-| `tests/` | 206 test pytest (1 test PostgreSQL cần database thử) |
+| `tests/` | 208 test pytest (1 test PostgreSQL cần database thử) |
 | `scripts/` | Kiểm tra đầu-cuối qua HTTP, xuất 3 PDF |
 
 Hợp đồng duy nhất giữa web và luật là `process_batch(data: bytes, today: date) -> Batch`.
@@ -109,7 +109,7 @@ Với model 3B, các đoạn sinh ra cho tệp mẫu hiện đều bị loại (
 ## Kiểm thử
 
 ```bash
-.venv/bin/pytest                          # 205 test; thêm TEST_DATABASE_URL=postgresql://... để chạy cả test PostgreSQL
+.venv/bin/pytest                          # 207 test; thêm TEST_DATABASE_URL=postgresql://... để chạy cả test PostgreSQL
 .venv/bin/python scripts/e2e_sample.py    # cần app đang chạy: tệp mẫu qua HTTP
 .venv/bin/python scripts/e2e_hidden.py    # "tệp ẩn" giả lập: 34 ca bẫy, 39 phép kiểm
 scripts/make_pdfs.sh                      # in 3 báo cáo bằng Chrome, báo lỗi nếu PDF nào khác 1 trang
@@ -119,7 +119,7 @@ scripts/make_pdfs.sh                      # in 3 báo cáo bằng Chrome, báo l
 
 Bằng chứng chạy ngày 02/12/2026:
 
-- `pytest`: **205 passed, 1 skipped**; với `TEST_DATABASE_URL` trỏ tới một PostgreSQL tạm, test PostgreSQL cũng qua.
+- `pytest`: **207 passed, 1 skipped**; với `TEST_DATABASE_URL` trỏ tới một PostgreSQL tạm, test PostgreSQL cũng qua.
 - `docker compose up --build`: nhập, duyệt, khởi động lại app thì báo cáo vẫn mở; POST từ trang khác bị chặn (403); tắt database thì `/healthz` trả 503 và thao tác hiện trang "Không lưu được dữ liệu".
 - `e2e_sample.py`: đúng 7 trạng thái; tuổi sinh học BGT-001 = 48,4, BGT-003 = 41,0, BGT-004 = 86,4 (3 cờ); báo cáo BGT-002 trả 404.
 - `e2e_hidden.py`: **39 checks, 0 failed**.
@@ -153,7 +153,7 @@ Bằng chứng chạy ngày 02/12/2026:
 | R22 | Lời văn, không từ cấm, thân ≥ 12pt | `app/report/texts.py` | `test_view.py::test_all_texts_free_of_banned_words`; `test_report.py::test_no_font_size_below_12pt` | ✅ |
 | R23 | Không PII trong URL/log | `app/web/main.py`, `logging_setup.py` | `test_web_flow.py::test_no_pii_in_logs`, `test_clients_hrefs_have_no_names`; e2e_hidden kiểm link | ✅ |
 | R24 | Chạy một lệnh, cài trên máy mới | `run.sh`, `Mo-ung-dung.command`, `Mo-ung-dung.bat`, `compose.yaml`, trang `/setup` | Clone sạch: `./run.sh` lên, `/healthz` ok (macOS). `docker compose up --build` lên, healthz ok. `Mo-ung-dung.bat` chưa chạy trên máy Windows thật | ⚠️ |
-| R25 | Test tính toán và phân loại | `tests/`, `scripts/e2e_*.py` | 205 passed; e2e 39/39 | ✅ |
+| R25 | Test tính toán và phân loại | `tests/`, `scripts/e2e_*.py` | 207 passed; e2e 39/39 | ✅ |
 | R26 | Commit theo từng bước | git | `git log --oneline master..feat/app` | ✅ |
 | R27 | 3 PDF, video, GHI-CHU | `deliverables/`, `GHI-CHU.md` | 3 PDF (mỗi bản 1 trang), `video-demo.mp4` 2:10 (gửi kèm, không nằm trong git), GHI-CHU 2 trang | ✅ |
 | R28 (điểm cộng) | Màn hình bác sĩ, bấm Duyệt mới in được | `app/web/main.py`, `doctor.html`, `locked.html`, `store.approve` | `test_bonus.py` (report_locked_until_doctor_approves, cannot_approve…, doctor_screen_shows_raw_values…, formula_name_never…, cross_site_post_is_refused, no_narrative_generation_after_approval) | ✅ |
@@ -165,7 +165,7 @@ Bằng chứng chạy ngày 02/12/2026:
 - URL chỉ dùng mã khách và ngày, không dùng họ tên.
 - Log chỉ ghi số dòng, mã khách và số hồ sơ theo trạng thái; có test kiểm log không chứa họ tên, số điện thoại.
 - Không commit dữ liệu sinh ra khi chạy, khóa hay mật khẩu. PostgreSQL trong `compose.yaml` không công bố cổng ra ngoài và không có mật khẩu trong repo (dùng trust trong mạng docker; trên Linux máy chủ vẫn với tới được qua IP bridge, chấp nhận được cho máy phòng khám). Lô dữ liệu, kể cả họ tên và số điện thoại, nằm trong volume `dbdata`; xóa bằng `docker compose down -v`.
-- Lệnh POST của bác sĩ (duyệt, tạo đoạn AI) bị từ chối nếu gửi từ trang web khác (kiểm `Origin`/`Referer`).
+- App chỉ trả lời các tên máy `127.0.0.1`, `localhost`, `::1` (thêm tên khác qua biến `ALLOWED_HOSTS`), nên trang web lạ không dùng DNS rebinding để gọi vào được. Lệnh POST (duyệt, tạo đoạn AI, nạp mẫu, tải model) bị từ chối nếu `Origin`/`Referer` không thuộc danh sách đó.
 - Server chỉ nghe `127.0.0.1`; không có đăng nhập vì app chạy trên máy phòng khám.
 
 ## Giới hạn

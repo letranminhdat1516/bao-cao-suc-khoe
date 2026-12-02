@@ -69,3 +69,17 @@ def test_start_pull_rejects_unsupported_model():
 def test_setup_posts_are_csrf_protected():
     r = c.post("/setup/sample", headers={"Origin": "http://evil.example"}, follow_redirects=False)
     assert r.status_code == 403 and store.get_batch() is None
+
+
+def test_dns_rebinding_host_is_refused():
+    # a hostile domain resolved to 127.0.0.1: Host and Origin agree with each other but not with us
+    r = c.post("/setup/sample", headers={"Host": "evil.example", "Origin": "http://evil.example"},
+               follow_redirects=False)
+    assert r.status_code == 400 and store.get_batch() is None
+    assert c.get("/clients", headers={"Host": "evil.example"}).status_code == 400
+
+
+def test_localhost_names_are_accepted():
+    for host in ("127.0.0.1:8000", "localhost:8001"):
+        r = c.post("/setup/sample", headers={"Host": host, "Origin": f"http://{host}"}, follow_redirects=False)
+        assert r.status_code == 303
