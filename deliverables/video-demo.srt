@@ -7,54 +7,74 @@ Chỉ một số gõ nhầm, như đường huyết 52 thay vì 5,2, là báo c�
 App cho biết hồ sơ nào đủ và đúng, rồi in báo cáo một trang cho từng khách.
 
 3
-00:00:17,874 --> 00:00:22,175
-Bước 1: chọn tệp lab_batch.csv và bấm Nhập tệp.
+00:00:17,874 --> 00:00:25,930
+Máy mới: bấm đúp tệp mở app. Trang Thiết lập kiểm máy, nạp dữ liệu mẫu, tải model AI.
 
 4
-00:00:22,874 --> 00:00:30,847
-Bước 2: mỗi hồ sơ có một trạng thái, kèm lý do cụ thể.
+00:00:27,492 --> 00:00:31,793
+Bước 1: chọn tệp lab_batch.csv và bấm Nhập tệp.
 
 5
-00:00:31,547 --> 00:00:40,536
-006 thiếu RDW. 005 có CRP '<0.2': không phải số đo, app không tự thay.
+00:00:32,494 --> 00:00:40,467
+Bước 2: mỗi hồ sơ có một trạng thái, kèm lý do cụ thể.
 
 6
-00:00:41,236 --> 00:00:52,664
-007: glucose 52 ngoài miền hợp lý. 003: CRP 0,4 mg/dL được đổi thành 4 mg/L.
+00:00:41,169 --> 00:00:50,158
+006 thiếu RDW. 005 có CRP '<0.2': không phải số đo, app không tự thay.
 
 7
-00:00:53,364 --> 00:01:01,868
-Bước 3: báo cáo của 004. Tuổi 71,4, tuổi sinh học ước tính 86,4.
+00:00:50,860 --> 00:01:02,288
+007: glucose 52 ngoài miền hợp lý. 003: CRP 0,4 mg/dL được đổi thành 4 mg/L.
 
 8
-00:01:02,569 --> 00:01:12,734
-9 chỉ số kèm giải thích, 3 điều nên trao đổi với bác sĩ, và câu lưu ý cuối trang.
+00:01:02,986 --> 00:01:10,833
+Trước khi in, bác sĩ xem số liệu gốc, đơn vị gốc, giá trị sau quy đổi và các cờ.
 
 9
-00:01:13,435 --> 00:01:16,296
-Bấm In báo cáo: xuất ra đúng một trang A4.
+00:01:11,534 --> 00:01:18,650
+Đoạn diễn giải do AI viết, chạy trên máy. Chỉ được giữ khi mọi con số có trong dữ liệu.
 
 10
-00:01:20,197 --> 00:01:30,123
-Chọn nhầm PDF hay tệp thiếu cột, app nói rõ lỗi và giữ nguyên dữ liệu cũ.
+00:01:19,954 --> 00:01:23,399
+Bác sĩ bấm Duyệt: lúc này báo cáo mới in được.
 
 11
-00:01:32,317 --> 00:01:39,999
-Quyết định khó: khách 002 có hai dòng, glucose 112 và 118.
+00:01:24,099 --> 00:01:32,603
+Bước 3: báo cáo của 004. Tuổi 71,4, tuổi sinh học ước tính 86,4.
 
 12
-00:01:40,449 --> 00:01:48,858
-Lấy dòng đầu, dòng sau hay trung bình đều là tự chọn số thay phòng lab.
+00:01:33,304 --> 00:01:43,469
+9 chỉ số kèm giải thích, 3 điều nên trao đổi với bác sĩ, và câu lưu ý cuối trang.
 
 13
-00:01:49,308 --> 00:01:56,511
-Mình chọn: Cần kiểm tra lại, ghi cả hai giá trị. Chờ thêm còn hơn báo cáo sai.
+00:01:44,171 --> 00:01:47,032
+Bấm In báo cáo: xuất ra đúng một trang A4.
 
 14
-00:01:58,011 --> 00:02:04,742
-162 test tự động, và tệp thử 34 ca dữ liệu bẩn: 39/39 phép kiểm đúng.
+00:01:50,934 --> 00:01:53,868
+Báo cáo có bản tiếng Anh, bấm một nút để chuyển.
 
 15
-00:02:05,192 --> 00:02:09,500
-Cách chạy và kiểm tra có trong README. Cảm ơn anh chị đã theo dõi.
+00:01:54,569 --> 00:02:04,495
+Chọn nhầm PDF hay tệp thiếu cột, app nói rõ lỗi và giữ nguyên dữ liệu cũ.
+
+16
+00:02:08,193 --> 00:02:15,875
+Quyết định khó: khách 002 có hai dòng, glucose 112 và 118.
+
+17
+00:02:16,325 --> 00:02:24,734
+Lấy dòng đầu, dòng sau hay trung bình đều là tự chọn số thay phòng lab.
+
+18
+00:02:25,184 --> 00:02:32,387
+Mình chọn: Cần kiểm tra lại, ghi cả hai giá trị. Chờ thêm còn hơn báo cáo sai.
+
+19
+00:02:33,887 --> 00:02:40,285
+210 test tự động, và tệp thử 34 ca dữ liệu bẩn: 39/39 phép kiểm đúng.
+
+20
+00:02:40,735 --> 00:02:45,640
+Cách cài trên máy mới và cách kiểm tra có trong README. Cảm ơn anh chị đã theo dõi.
 

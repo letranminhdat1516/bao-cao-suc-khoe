@@ -11,6 +11,7 @@
 .kv dt{color:var(--gray)}.kv dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .flag{color:var(--a-900);font-weight:700}
+.flag-line{display:block;color:var(--a-900);font-size:var(--fs-s);font-weight:700;margin-top:.15rem}
 .issues{margin:.25rem 0 0;padding-left:1.1rem}
 .ai-text{background:var(--m-100);border-radius:10px;padding:.85rem 1rem;margin:.5rem 0}
 .approved{display:flex;gap:.5rem;align-items:center;color:var(--m-900);font-weight:700}
@@ -28,19 +29,18 @@ form{margin:0}
   <div class="panel box">
     <h2>Số liệu gốc và sau quy đổi</h2>
     <table>
-      <thead><tr><th>Chỉ số</th><th>Giá trị gốc</th><th>Đơn vị gốc</th><th>Sau quy đổi</th><th>Miền hợp lý</th><th>Cờ</th></tr></thead>
+      <thead><tr><th>Chỉ số</th><th>Giá trị gốc</th><th>Đơn vị gốc</th><th>Sau quy đổi</th><th>Miền hợp lý</th></tr></thead>
       <tbody>
       {% for r in rows %}<tr>
-        <td><b>{{ r.label }}</b></td>
+        <td><b>{{ r.label }}</b>{% if r.flag %}<span class="flag-line">{{ r.flag }}</span>{% endif %}</td>
         <td class="num">{% if r.m %}{{ r.m.raw_value }}{% else %}<span class="flag">không dùng được</span>{% endif %}</td>
         <td class="num">{% if r.m %}{{ r.m.raw_unit or "(mặc định)" }}{% endif %}</td>
         <td class="num">{% if r.m %}{{ fmt(r.m.value, 3).rstrip("0").rstrip(",") }} {{ r.unit }}{% endif %}</td>
         <td class="num">{{ r.range[0] }} – {{ r.range[1] }}</td>
-        <td class="flag">{{ r.flag }}</td>
       </tr>{% endfor %}
       </tbody>
     </table>
-    <small class="micro">Giá trị gốc lấy nguyên văn từ tệp. Chỉ số "không dùng được" có lý do ở khung bên phải.</small>
+    <small class="micro">Giá trị gốc lấy nguyên văn từ tệp. Dòng chữ cam dưới tên chỉ số là cờ cần trao đổi với bác sĩ. Chỉ số "không dùng được" có lý do ở khung bên phải.</small>
   </div>
   <div style="display:grid;gap:1.25rem">
     <div class="panel box">

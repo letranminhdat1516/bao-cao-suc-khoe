@@ -9,7 +9,7 @@ Bài thực hành vòng 2, vị trí Junior Software Engineer (Health-Tech). To�
 | Bản nộp | Ở đâu |
 |---|---|
 | 3 báo cáo PDF (BGT-001, 003, 004) | [`deliverables/`](deliverables/) |
-| Video demo 2:10 | `deliverables/video-demo.mp4` (gửi kèm email, không nằm trong git) · phụ đề [`video-demo.srt`](deliverables/video-demo.srt) |
+| Video demo 2:46 | `deliverables/video-demo.mp4` (gửi kèm email, không nằm trong git) · phụ đề [`video-demo.srt`](deliverables/video-demo.srt) |
 | Ghi chú bài làm | [`GHI-CHU.md`](GHI-CHU.md) |
 | Yêu cầu, kiến trúc, kế hoạch | [`REQUIREMENTS.md`](REQUIREMENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`PLAN.md`](PLAN.md) |
 
@@ -155,7 +155,7 @@ Bằng chứng chạy ngày 02/12/2026:
 | R24 | Chạy một lệnh, cài trên máy mới | `run.sh`, `Mo-ung-dung.command`, `Mo-ung-dung.bat`, `compose.yaml`, trang `/setup` | Clone sạch: `./run.sh` lên, `/healthz` ok (macOS). `docker compose up --build` lên, healthz ok. `Mo-ung-dung.bat` chưa chạy trên máy Windows thật | ⚠️ |
 | R25 | Test tính toán và phân loại | `tests/`, `scripts/e2e_*.py` | 210 passed; e2e 39/39 | ✅ |
 | R26 | Commit theo từng bước | git | `git log --oneline master..feat/app` | ✅ |
-| R27 | 3 PDF, video, GHI-CHU | `deliverables/`, `GHI-CHU.md` | 3 PDF (mỗi bản 1 trang), `video-demo.mp4` 2:10 (gửi kèm, không nằm trong git), GHI-CHU 2 trang | ✅ |
+| R27 | 3 PDF, video, GHI-CHU | `deliverables/`, `GHI-CHU.md` | 3 PDF (mỗi bản 1 trang), `video-demo.mp4` 2:46 (gửi kèm, không nằm trong git), GHI-CHU 2 trang | ✅ |
 | R28 (điểm cộng) | Màn hình bác sĩ, bấm Duyệt mới in được | `app/web/main.py`, `doctor.html`, `locked.html`, `store.approve` | `test_bonus.py` (report_locked_until_doctor_approves, cannot_approve…, doctor_screen_shows_raw_values…, formula_name_never…, cross_site_post_is_refused, no_narrative_generation_after_approval) | ✅ |
 | R29 (điểm cộng) | Docker + PostgreSQL | `Dockerfile`, `compose.yaml`, `app/web/store.py`, `serialize.py` | `docker compose up --build`: nhập, duyệt, khởi động lại app, báo cáo vẫn mở được; `test_bonus.py` (batch_json_roundtrip, postgres_survives_restart, db_failure_leaves_memory_unchanged) | ✅ |
 | R30 (điểm cộng) | Báo cáo song ngữ Việt / Anh | `app/report/texts_en.py`, `view.py`, `report.html` | `test_bonus.py::test_english_report`, `test_english_texts_cover_every_indicator_and_flag`; bản EN in 1 trang | ✅ |
