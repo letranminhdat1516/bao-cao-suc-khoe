@@ -21,10 +21,18 @@ if not exist .venv\Scripts\python.exe (
 )
 .venv\Scripts\python -m pip install -q --disable-pip-version-check -r requirements.txt
 
+set PORT=
+for /f %%p in ('.venv\Scripts\python scripts\free_port.py') do set PORT=%%p
+if not defined PORT (
+  echo Khong tim duoc cong trong tu 8000 den 8020.
+  pause
+  exit /b 1
+)
+
 echo.
-echo Ung dung dang chay tai http://127.0.0.1:8000
+echo Ung dung dang chay tai http://127.0.0.1:%PORT%
 echo Dong cua so nay de tat.
 echo.
-start "" /min cmd /c "timeout /t 4 >nul & start http://127.0.0.1:8000"
-.venv\Scripts\python -m uvicorn app.web.main:app --host 127.0.0.1 --port 8000
+start "" /min cmd /c "timeout /t 4 >nul & start http://127.0.0.1:%PORT%"
+.venv\Scripts\python -m uvicorn app.web.main:app --host 127.0.0.1 --port %PORT%
 pause
