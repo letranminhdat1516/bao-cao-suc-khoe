@@ -23,6 +23,7 @@ class StoreError(Exception):
 _lock = threading.Lock()
 _batch: Batch | None = None
 _narr: dict[str, str] = {}
+_settings: dict[str, str] = {}
 _DB_URL = os.environ.get("DATABASE_URL")
 _loaded = False
 
@@ -53,6 +54,8 @@ def _db_init_and_load() -> None:
             _batch = batch_from_dict(value)
         elif key.startswith("narr:"):
             _narr[key[5:]] = value["text"]
+        elif key.startswith("setting:"):
+            _settings[key[8:]] = value["value"]
     _loaded = True
     log.info("store: PostgreSQL, %s", "có lô dữ liệu" if _batch else "chưa có lô")
 
@@ -143,6 +146,19 @@ def set_narrative(key: str, text: str) -> None:
         _narr[key] = text
 
 
+def get_setting(name: str) -> str | None:
+    with _lock:
+        _db_init_and_load()
+        return _settings.get(name)
+
+
+def set_setting(name: str, value: str) -> None:
+    with _lock:
+        _db_init_and_load()
+        _db_put("setting:" + name, {"value": value})
+        _settings[name] = value
+
+
 def reset() -> None:
     """Tests only: forget in-memory state. In PostgreSQL mode the next call reloads what is saved
     (that is what a restart does); tests run in memory mode unless they opt in (tests/conftest.py)."""
@@ -150,4 +166,5 @@ def reset() -> None:
     with _lock:
         _batch = None
         _narr.clear()
+        _settings.clear()
         _loaded = False

@@ -20,6 +20,9 @@
 </style>
 {% endblock %}
 {% block content %}
+{% if first_run %}<p class="note" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+  <span>Lần đầu dùng app trên máy này? Trang Thiết lập kiểm máy và cho nạp dữ liệu mẫu để thử ngay.</span>
+  <a class="btn btn-sm" href="/setup">Mở trang Thiết lập</a></p>{% endif %}
 <div class="wrap">
   <div>
     <h1>Nhập tệp kết quả xét nghiệm</h1>

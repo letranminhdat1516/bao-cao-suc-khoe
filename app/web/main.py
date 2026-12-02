@@ -1,4 +1,6 @@
 import logging
+import platform
+import sys
 import urllib.parse
 from datetime import date
 from pathlib import Path
@@ -12,6 +14,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.logging_setup import setup_logging
 from app.ai import narrative as ai_mod
+from app.ai import ollama
 from app.report import texts_en
 from app.report.fmt import fmt
 from app.report.texts import BIO_AGE_LABEL, CAVEAT
@@ -76,9 +79,60 @@ def _doctor_url(code: str, date: str) -> str:
     return f"/doctor/{urllib.parse.quote(code, safe='')}/{urllib.parse.quote(date, safe='')}"
 
 
+SAMPLE_CSV = Path(__file__).resolve().parents[2] / "data" / "lab_batch.csv"
+
+
+def _sync_model() -> None:
+    ai_mod.set_model(store.get_setting("ai_model"))
+
+
 @app.get("/", response_class=HTMLResponse)
 def upload_page(request: Request):
-    return templates.TemplateResponse(request, "upload.html", {})
+    return templates.TemplateResponse(request, "upload.html", {"first_run": store.get_batch() is None})
+
+
+@app.get("/setup", response_class=HTMLResponse)
+def setup_page(request: Request, msg: str = ""):
+    """First-run page for a new machine: what works, what is optional, and one-click fixes."""
+    _sync_model()
+    st = ollama.status()
+    return templates.TemplateResponse(request, "setup.html", {
+        "py": platform.python_version(), "py_ok": sys.version_info >= (3, 11), "os": platform.system(),
+        "backend": store.backend(), "db_ok": store.ping(), "has_batch": store.get_batch() is not None,
+        "sample_ok": SAMPLE_CSV.exists(), "ollama": st, "model": ai_mod.MODEL,
+        "models": ai_mod.SUPPORTED_MODELS, "model_ready": ai_mod.MODEL in st["models"],
+        "pull": ollama.pull_state(), "msg": SETUP_MSGS.get(msg, ""),
+        "base_url": str(request.base_url).rstrip("/")})
+
+
+SETUP_MSGS = {"model": "Đã đổi model AI.", "pull": "Đã bắt đầu tải model. Trang tự cập nhật.",
+              "busy": "Đang có một lượt tải model khác.", "bad": "Model này không có trong danh sách hỗ trợ."}
+
+
+@app.post("/setup/sample")
+def setup_sample(request: Request):
+    batch = process_batch(SAMPLE_CSV.read_bytes(), date.today())
+    store.set_batch(batch)
+    log.info("Nạp dữ liệu mẫu: %d hồ sơ", len(batch.records))
+    return RedirectResponse("/clients", status_code=303)
+
+
+@app.post("/setup/ai/model")
+async def setup_model(request: Request):
+    form = await request.form()
+    name = str(form.get("model", ""))
+    if name not in ai_mod.SUPPORTED_MODELS:
+        return RedirectResponse("/setup?msg=bad", status_code=303)
+    store.set_setting("ai_model", name)
+    _sync_model()
+    return RedirectResponse("/setup?msg=model", status_code=303)
+
+
+@app.post("/setup/ai/pull")
+def setup_pull(request: Request):
+    _sync_model()
+    ok = ollama.start_pull(ai_mod.MODEL)
+    return RedirectResponse("/setup?msg=" + ("pull" if ok else "busy"), status_code=303)
 
 
 @app.get("/clients", response_class=HTMLResponse)
@@ -132,6 +186,7 @@ def _not_ready(request: Request, client_code: str, sample_date: str, rec) -> HTM
 
 @app.get("/report/{client_code}/{sample_date}", response_class=HTMLResponse)
 def report_page(request: Request, client_code: str, sample_date: str, lang: str = "vi"):
+    _sync_model()
     rec = store.find(client_code, sample_date)
     if rec is None or rec.status != Status.READY:
         return _not_ready(request, client_code, sample_date, rec)
@@ -148,6 +203,7 @@ def report_page(request: Request, client_code: str, sample_date: str, lang: str 
 
 @app.get("/doctor/{client_code}/{sample_date}", response_class=HTMLResponse)
 def doctor_page(request: Request, client_code: str, sample_date: str, ai: str = ""):
+    _sync_model()
     rec = store.find(client_code, sample_date)
     if rec is None:
         return render_error(request, 404, "Không tìm thấy hồ sơ",
@@ -179,6 +235,7 @@ def doctor_narrative(request: Request, client_code: str, sample_date: str):
     rec = store.find(client_code, sample_date)
     if rec is None or rec.status != Status.READY:
         return _not_ready(request, client_code, sample_date, rec)
+    _sync_model()
     if rec.approved:  # a paragraph added after approval would reach the client without review
         return RedirectResponse(_doctor_url(client_code, sample_date), status_code=303)
     n = ai_mod.get_or_create(build_report_view(rec), store.get_narrative, store.set_narrative,

@@ -25,6 +25,14 @@ from app.report.texts import BANNED_WORDS
 from app.report.view import ReportView
 
 MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
+SUPPORTED_MODELS = ("qwen2.5:3b", "qwen2.5:7b")   # offered on the setup page
+
+
+def set_model(name: str | None) -> None:
+    """Chosen on the setup page (persisted by the web store); empty keeps the default."""
+    global MODEL
+    if name:
+        MODEL = name
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 PROMPT_VERSION = "v5"
 MAX_CHARS = 300

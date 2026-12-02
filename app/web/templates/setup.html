@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% macro mark(ok, optional=false) -%}
+{%- if ok -%}<span class="st ok"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Sẵn sàng</span>
+{%- elif optional -%}<span class="st opt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>Chưa có (tùy chọn)</span>
+{%- else -%}<span class="st bad"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.01"/></svg>Cần xử lý</span>{%- endif -%}
+{%- endmacro %}
+{% block title %}Thiết lập{% endblock %}
+{% block head_extra %}
+{% if pull.state == "pulling" %}<meta http-equiv="refresh" content="3">{% endif %}
+<style>
+.steps{display:grid;gap:1rem;max-width:56rem}
+.step{display:grid;grid-template-columns:2.5rem 1fr auto;gap:1rem;align-items:start;padding:1.25rem 1.4rem}
+.step .num{width:2.5rem;height:2.5rem;border-radius:50%;background:var(--m-100);color:var(--m-900);display:grid;place-items:center;font-weight:700}
+.step h2{font-size:var(--fs-l);margin:0 0 .25rem}
+.step p{margin:.25rem 0 0;color:var(--gray)}
+.st{display:inline-flex;align-items:center;gap:.4rem;font-weight:700;font-size:var(--fs-s);white-space:nowrap}
+.st.ok{color:var(--m-900)}.st.opt{color:var(--gray)}.st.bad{color:var(--a-900)}
+.row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-top:.75rem}
+select{font:inherit;padding:.6rem .8rem;border-radius:10px;border:0;background:var(--ground)}
+.bar{height:10px;border-radius:5px;background:var(--ground);overflow:hidden;margin-top:.75rem;max-width:28rem}
+.bar i{display:block;height:100%;background:var(--m-600)}
+code{background:var(--ground);padding:.1rem .4rem;border-radius:6px;font-family:inherit}
+.os{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-top:.75rem}
+.os div{background:var(--ground);border-radius:10px;padding:.75rem 1rem}
+.os b{display:block}
+@media (max-width:760px){.step{grid-template-columns:1fr}.step .num{display:none}.os{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+<h1>Thiết lập trên máy này</h1>
+<p class="lede">Trang này kiểm những gì app cần và chỉ cách xử lý. Ba mục đầu là bắt buộc, mục AI là tùy chọn.</p>
+{% if msg %}<p class="note" style="margin-top:1rem;max-width:56rem">{{ msg }}</p>{% endif %}
+<div class="steps" style="margin-top:1.5rem">
+
+  <div class="panel step">
+    <span class="num">1</span>
+    <div><h2>Ứng dụng đang chạy</h2>
+      <p>Python {{ py }} trên {{ os }}. Địa chỉ: <code>{{ base_url }}</code>, chỉ máy này mở được.</p>
+      <small class="micro">{% if py_ok %}Phiên bản Python đạt yêu cầu (từ 3.11).{% else %}Cần Python 3.11 trở lên, tải tại python.org rồi mở lại app.{% endif %}</small></div>
+    {{ mark(py_ok) }}
+  </div>
+
+  <div class="panel step">
+    <span class="num">2</span>
+    <div><h2>Lưu trữ</h2>
+      <p>{% if backend == "postgresql" %}PostgreSQL (bản Docker): dữ liệu, việc duyệt và đoạn AI giữ lại khi tắt app.{% else %}Bộ nhớ: tắt app là mất danh sách, lần sau nhập lại tệp. Muốn lưu lâu dài thì chạy bằng Docker (<code>docker compose up --build</code>).{% endif %}</p>
+      <small class="micro">{% if db_ok %}Kết nối lưu trữ hoạt động.{% else %}Không kết nối được PostgreSQL. Kiểm tra container db đang chạy.{% endif %}</small></div>
+    {{ mark(db_ok) }}
+  </div>
+
+  <div class="panel step">
+    <span class="num">3</span>
+    <div><h2>Thử với dữ liệu mẫu</h2>
+      <p>Nạp tệp mẫu của đề (7 khách, dữ liệu hư cấu) để xem danh sách, màn hình bác sĩ và báo cáo.</p>
+      <div class="row">
+        <form method="post" action="/setup/sample"><button type="submit">Nạp dữ liệu mẫu</button></form>
+        <a class="btn btn-soft" href="/">Nhập tệp của tôi</a>
+      </div>
+      <small class="micro">{% if has_batch %}Đang có một lô dữ liệu. Nạp mẫu sẽ thay danh sách hiện tại.{% else %}Chưa có dữ liệu nào trong app.{% endif %}</small></div>
+    {{ mark(has_batch, true) if sample_ok else mark(false) }}
+  </div>
+
+  <div class="panel step">
+    <span class="num">4</span>
+    <div><h2>Đoạn diễn giải AI (tùy chọn)</h2>
+      {% if not ollama.running %}
+      <p>Cần Ollama chạy trên máy này. Không có Ollama thì app vẫn dùng đầy đủ, chỉ không có đoạn AI.</p>
+      <div class="os">
+        <div><b>macOS</b>Tải tại ollama.com, mở ứng dụng Ollama một lần.</div>
+        <div><b>Windows</b>Tải bản cài tại ollama.com, chạy và để Ollama chạy nền.</div>
+        <div><b>Linux</b>Chạy lệnh cài trên ollama.com, rồi <code>ollama serve</code>.</div>
+      </div>
+      <div class="row"><a class="btn btn-soft" href="/setup">Kiểm tra lại</a></div>
+      <small class="micro">Sau khi cài, quay lại trang này và bấm Kiểm tra lại để tải model ngay trên giao diện.</small>
+      {% else %}
+      <p>Ollama {{ ollama.version }} đang chạy. Model đã có: {{ ollama.models|join(", ") if ollama.models else "chưa có" }}.</p>
+      <form class="row" method="post" action="/setup/ai/model">
+        <label for="model">Model dùng cho đoạn AI</label>
+        <select id="model" name="model">{% for m in models %}<option value="{{ m }}" {% if m == model %}selected{% endif %}>{{ m }}{% if m == "qwen2.5:3b" %} (1,9 GB){% else %} (4,7 GB, viết tốt hơn){% endif %}</option>{% endfor %}</select>
+        <button type="submit" class="btn-soft">Lưu lựa chọn</button>
+      </form>
+      {% if pull.state == "pulling" %}
+      <div class="bar"><i style="width: {{ (100 * pull.done / pull.total)|round|int if pull.total else 3 }}%"></i></div>
+      <small class="micro">Đang tải {{ pull.model }}: {{ pull.message }}{% if pull.total %}, {{ (pull.done / 1e9)|round(2) }} / {{ (pull.total / 1e9)|round(2) }} GB{% endif %}. Trang tự cập nhật sau mỗi 3 giây.</small>
+      {% elif not model_ready %}
+      <div class="row"><form method="post" action="/setup/ai/pull"><button type="submit">Tải model {{ model }}</button></form></div>
+      <small class="micro">{% if pull.state == "error" %}Lần tải trước lỗi: {{ pull.message }}. {% endif %}Chỉ tải một lần; lần sau dùng ngay, không cần mạng.</small>
+      {% else %}
+      <small class="micro">Model {{ model }} đã sẵn sàng. Bác sĩ tạo đoạn AI ở màn hình bác sĩ, trước khi bấm Duyệt.</small>
+      {% endif %}
+      {% endif %}</div>
+    {{ mark(ollama.running and model_ready, true) }}
+  </div>
+
+  <div class="panel step">
+    <span class="num">5</span>
+    <div><h2>In báo cáo</h2>
+      <p>Không cần cài thêm. Trên trang báo cáo, bấm In báo cáo, chọn máy in hoặc "Lưu thành PDF", khổ A4.</p>
+      <small class="micro">Báo cáo chỉ in được sau khi bác sĩ bấm Duyệt trên màn hình bác sĩ.</small></div>
+    {{ mark(true) }}
+  </div>
+</div>
+{% endblock %}
