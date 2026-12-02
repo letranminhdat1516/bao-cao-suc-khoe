@@ -77,7 +77,7 @@
     {% for i in r.issues %}<div>{{ i.message }}</div>{% endfor %}
     {% for n in r.notes %}<div class="sub">{{ n }}</div>{% endfor %}
   </td>
-  <td class="act">{% if r.status == READY and r.approved %}<a class="btn btn-sm" href="/report/{{ r.client_code|urlencode }}/{{ r.sample_date|urlencode }}">Xem báo cáo</a><small class="micro">Bác sĩ đã duyệt</small>{% elif r.status == READY %}<a class="btn btn-soft btn-sm" href="/doctor/{{ r.client_code|urlencode }}/{{ r.sample_date|urlencode }}">Bác sĩ duyệt</a>{% elif r.client_code %}<a class="btn btn-soft btn-sm" href="/doctor/{{ r.client_code|urlencode }}/{{ r.sample_date|urlencode }}">Chi tiết</a>{% endif %}</td>
+  <td class="act">{% if r.status == READY and r.approved %}<a class="btn btn-sm" href="/report/{{ r.client_code|urlencode }}/{{ r.sample_date|urlencode }}">Xem báo cáo</a><small class="micro">Bác sĩ đã duyệt</small>{% elif r.status == READY %}<a class="btn btn-soft btn-sm" href="/doctor/{{ r.client_code|urlencode }}/{{ r.sample_date|urlencode }}">Bác sĩ duyệt</a>{% elif r.client_code and r.sample_date %}<a class="btn btn-soft btn-sm" href="/doctor/{{ r.client_code|urlencode }}/{{ r.sample_date|urlencode }}">Chi tiết</a>{% endif %}</td>
 </tr>
 {% endfor %}
 </tbody>

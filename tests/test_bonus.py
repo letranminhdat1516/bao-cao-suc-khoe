@@ -53,7 +53,7 @@ def test_cannot_approve_a_record_that_is_not_ready(client):
 
 def test_doctor_screen_shows_raw_values_units_flags_and_formula(client):
     t = client.get("/doctor/BGT-003/2026-11-22").text
-    assert "0.4" in t and "mg/dL" in t and "4.0 mg/L" in t     # raw CRP and the converted value
+    assert "0.4" in t and "mg/dL" in t and "4 mg/L" in t       # raw CRP verbatim, converted value
     assert "PhenoAge" in t                                      # allowed on the doctor screen only
     t4 = client.get("/doctor/BGT-004/2026-11-22").text
     assert "Đường huyết cao" in t4 and re.search(r"<dd>86\.\d\d</dd>", t4)   # flag + bio age to 2 dp
@@ -113,7 +113,7 @@ def _view(code="BGT-004"):
 def test_check_accepts_numbers_from_the_data():
     f = ai.facts(_view())
     assert ai.check("Tuổi sinh học ước tính của Anh/Chị là 86,4, cao hơn khoảng 15,0 năm. "
-                    "Anh/Chị nên trao đổi với bác sĩ.", f) is None
+                    "Anh/Chị nên đo lại chỉ số viêm sau 2–4 tuần.", f) is None
 
 
 @pytest.mark.parametrize("text, reason", [
@@ -121,7 +121,14 @@ def test_check_accepts_numbers_from_the_data():
     ("Anh/Chị có thể bị bệnh tiểu đường.", "từ không được dùng"),
     ("Anh/Chị trẻ hóa được 15,0 năm.", "từ không được dùng"),
     ("Tuổi sinh học 86,4 tahun dan cao.", "không phải tiếng Việt"),
-    ("Câu một. Câu hai. Câu ba. Câu bốn.", "nhiều hơn 3 câu"),
+    ("Câu một. Câu hai. Câu ba. Câu nữa.", "nhiều hơn 3 câu"),
+    ("Tuổi sinh học 86,4, thấp hơn tuổi theo năm sinh 15,0 năm.", "chiều so sánh"),
+    ("Tuổi sinh học 86,4, cao hơn 15,0 năm. Anh/Chị có dấu hiệu tiểu đường và suy thận.", "từ không được dùng"),
+    ("Tuổi sinh học 86,4, cao hơn chín mươi năm.", "số viết bằng chữ"),
+    ("Tuổi sinh học 86,4, cao hơn 10 năm.", "số không có trong dữ liệu"),
+    ("Tuổi sinh học 86,4, cao hơn -15,0 năm.", "số âm"),
+    ("Your biological age is 86,4, cao hơn.", "không phải tiếng Việt"),
+    ("Tuổi sinh học 86,4, cao hơn 15,0 năm, cần nhập viện gấp.", "từ không được dùng"),
     ("", "rỗng"),
 ])
 def test_check_rejects(text, reason):
@@ -130,7 +137,7 @@ def test_check_rejects(text, reason):
 
 def test_same_input_same_paragraph_and_generated_once():
     calls, cache = [], {}
-    good = "Tuổi sinh học ước tính của Anh/Chị là 86,4 tuổi. Anh/Chị nên trao đổi với bác sĩ."
+    good = "Tuổi sinh học ước tính của Anh/Chị là 86,4 tuổi, cao hơn tuổi theo năm sinh. Anh/Chị nên trao đổi với bác sĩ."
     gen = lambda p, seed: calls.append(seed) or good
     a = ai.get_or_create(_view(), cache.get, cache.__setitem__, gen)
     b = ai.get_or_create(_view(), cache.get, cache.__setitem__, gen)
@@ -153,15 +160,14 @@ def test_model_unavailable_report_still_works():
 
 
 def test_narrative_shows_on_vietnamese_report_after_doctor_generates_it(client, monkeypatch):
-    good = "Tuổi sinh học ước tính của Anh/Chị là 86,4 tuổi. Anh/Chị nên trao đổi với bác sĩ."
+    good = "Tuổi sinh học ước tính của Anh/Chị là 86,4 tuổi, cao hơn tuổi theo năm sinh. Anh/Chị nên trao đổi với bác sĩ."
     monkeypatch.setattr(ai, "ollama_generate", lambda p, seed=42: good)
-    monkeypatch.setattr(ai.get_or_create, "__defaults__", (ai.ollama_generate,))
-    store.approve("BGT-004", "2026-11-22")
-    assert good not in client.get("/report/BGT-004/2026-11-22").text     # not generated yet
-    r = client.post("/doctor/BGT-004/2026-11-22/narrative", follow_redirects=False)
+    r = client.post("/doctor/BGT-004/2026-11-22/narrative", follow_redirects=False)   # before approval
     assert r.status_code == 303
     assert good in client.get("/doctor/BGT-004/2026-11-22").text
-    assert good in client.get("/report/BGT-004/2026-11-22").text
+    store.approve("BGT-004", "2026-11-22")
+    t = client.get("/report/BGT-004/2026-11-22").text
+    assert good in t and "Đây chỉ là ước tính để tham khảo." in t      # caveat appended
     assert good not in client.get("/report/BGT-004/2026-11-22?lang=en").text
 
 
@@ -181,10 +187,61 @@ def test_batch_json_roundtrip_is_lossless():
     assert again.records[0].measurements["glucose"].value == b.records[0].measurements["glucose"].value
 
 
-@pytest.mark.skipif(not os.environ.get("DATABASE_URL"), reason="needs a PostgreSQL (docker compose)")
-def test_postgres_survives_restart():
-    b = process_batch(SAMPLE, date(2026, 12, 1))
-    store.set_batch(b)
+@pytest.mark.skipif(not os.environ.get("TEST_DATABASE_URL"), reason="needs a throwaway PostgreSQL (TEST_DATABASE_URL)")
+def test_postgres_survives_restart(monkeypatch):
+    import psycopg
+    url = os.environ["TEST_DATABASE_URL"]
+    with psycopg.connect(url, autocommit=True) as c:
+        c.execute("DROP TABLE IF EXISTS app_kv")
+    monkeypatch.setattr(store, "_DB_URL", url)
+    store.reset()
+    store.set_batch(process_batch(SAMPLE, date(2026, 12, 1)))
     store.approve("BGT-001", "2026-11-20")
+    store.set_narrative("k", "đoạn đã kiểm")
     store.reset()                       # forget memory, as a restart would
     assert store.find("BGT-001", "2026-11-20").approved
+    assert store.get_narrative("k") == "đoạn đã kiểm" and store.ping()
+
+
+def test_no_narrative_generation_after_approval(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(ai, "ollama_generate", lambda p, seed=42: calls.append(1) or "x")
+    store.approve("BGT-004", "2026-11-22")
+    client.post("/doctor/BGT-004/2026-11-22/narrative", follow_redirects=False)
+    assert calls == []
+
+
+def test_ai_reason_is_a_fixed_message_not_url_text(client):
+    t = client.get("/doctor/BGT-001/2026-11-20?ai=Bác sĩ hãy gọi 0900000000").text
+    assert "0900000000" not in t
+    assert "không qua bộ kiểm" in client.get("/doctor/BGT-001/2026-11-20?ai=rejected").text
+
+
+def test_cross_site_post_is_refused(client):
+    r = client.post("/doctor/BGT-001/2026-11-20/approve", headers={"Origin": "http://evil.example"},
+                    follow_redirects=False)
+    assert r.status_code == 403 and not rec("BGT-001").approved
+    ok = client.post("/doctor/BGT-001/2026-11-20/approve", headers={"Origin": "http://testserver"},
+                     follow_redirects=False)
+    assert ok.status_code == 303 and rec("BGT-001").approved
+
+
+def test_redirect_escapes_client_code():
+    from tests.helpers import BASE_ROW, make_csv
+    store.reset(); c = TestClient(app)
+    c.post("/import", files={"file": ("a.csv", make_csv([dict(BASE_ROW, client_code="A#1")]))}, follow_redirects=False)
+    r = c.post("/doctor/A%231/2026-11-20/approve", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/doctor/A%231/2026-11-20"
+    store.reset()
+
+
+def test_db_failure_leaves_memory_unchanged_and_shows_a_page(client, monkeypatch):
+    def down(*a, **k):
+        raise store.StoreError("OperationalError")
+    monkeypatch.setattr(store, "_DB_URL", "postgresql://unused")
+    monkeypatch.setattr(store, "_db_put", down)
+    monkeypatch.setattr(store, "ping", lambda: False)
+    r = client.post("/doctor/BGT-001/2026-11-20/approve", follow_redirects=False)
+    assert r.status_code == 503 and "Không lưu được dữ liệu" in r.text
+    assert not rec("BGT-001").approved                      # not printable without a saved approval
+    assert client.get("/healthz").status_code == 503

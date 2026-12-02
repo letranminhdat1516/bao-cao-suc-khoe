@@ -11,11 +11,13 @@ from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.logging_setup import setup_logging
-from app.ai import narrative as ai
+from app.ai import narrative as ai_mod
 from app.report import texts_en
+from app.report.fmt import fmt
 from app.report.texts import BIO_AGE_LABEL, CAVEAT
 from app.report.view import build_report_view
 from app.rules.models import FileError, Status
+from app.web.store import StoreError
 from app.rules.spec import INDICATORS
 from app.rules.parse import reject_non_csv
 from app.rules.pipeline import process_batch
@@ -44,7 +46,34 @@ def render_error(request: Request, status_code: int, title: str, message: str) -
 
 @app.get("/healthz")
 def healthz():
-    return {"status": "ok"}
+    if not store.ping():
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"status": "db-unavailable"}, status_code=503)
+    return {"status": "ok", "store": store.backend()}
+
+
+AI_REASONS = {  # fixed messages: the doctor screen never echoes free text from the URL
+    "unavailable": "Không gọi được mô hình AI trên máy này (Ollama chưa chạy hoặc chưa có model)",
+    "rejected": "Đoạn AI vừa tạo không qua bộ kiểm (số liệu, từ ngữ hoặc độ dài) nên đã bị loại",
+}
+
+
+@app.middleware("http")
+async def same_origin_posts(request: Request, call_next):
+    """CSRF guard for the doctor's POSTs: a form posted from another site carries a foreign Origin
+    or Referer, so it is refused. Plain clients without these headers (curl, scripts) are allowed."""
+    if request.method == "POST":
+        host = request.headers.get("host", "")
+        for h in ("origin", "referer"):
+            v = request.headers.get(h)
+            if v and urllib.parse.urlsplit(v).netloc != host:
+                return render_error(request, 403, "Yêu cầu bị chặn",
+                                    "Thao tác này chỉ thực hiện được từ chính ứng dụng.")
+    return await call_next(request)
+
+
+def _doctor_url(code: str, date: str) -> str:
+    return f"/doctor/{urllib.parse.quote(code, safe='')}/{urllib.parse.quote(date, safe='')}"
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -110,21 +139,22 @@ def report_page(request: Request, client_code: str, sample_date: str, lang: str 
         return templates.TemplateResponse(request, "locked.html", {"rec": rec}, status_code=403)
     lang = "en" if lang == "en" else "vi"
     v = build_report_view(rec, lang)
-    note = ai.cached_only(build_report_view(rec), store.get_narrative) if lang == "vi" else None
+    note = ai_mod.cached_only(build_report_view(rec), store.get_narrative) if lang == "vi" else None
     return templates.TemplateResponse(request, "report.html", {
         "v": v, "t": texts_en.UI[lang], "lang": lang, "narrative": note, "caveat": CAVEAT,
+        "higher": rec.bio_age is not None and v.bar_bio_pct > v.bar_chrono_pct,
         "BIO_AGE_LABEL": texts_en.BIO_AGE_LABEL if lang == "en" else BIO_AGE_LABEL})
 
 
 @app.get("/doctor/{client_code}/{sample_date}", response_class=HTMLResponse)
-def doctor_page(request: Request, client_code: str, sample_date: str, ai_reason: str = ""):
+def doctor_page(request: Request, client_code: str, sample_date: str, ai: str = ""):
     rec = store.find(client_code, sample_date)
     if rec is None:
         return render_error(request, 404, "Không tìm thấy hồ sơ",
                             f"Không có hồ sơ mã {client_code}, ngày {sample_date} trong lần nhập gần nhất.")
     note = None
     if rec.status == Status.READY:
-        note = ai.cached_only(build_report_view(rec), store.get_narrative)
+        note = ai_mod.cached_only(build_report_view(rec), store.get_narrative)
     rows = []
     for ind in INDICATORS:
         m = rec.measurements.get(ind.key)
@@ -132,7 +162,7 @@ def doctor_page(request: Request, client_code: str, sample_date: str, ai_reason:
         rows.append({"label": ind.label, "m": m, "unit": ind.unit, "range": (ind.low, ind.high), "flag": flag})
     return templates.TemplateResponse(request, "doctor.html", {
         "rec": rec, "rows": rows, "READY": Status.READY, "status_class": STATUS_CLASS,
-        "narrative": note, "ai_reason": ai_reason, "ai_model": ai.MODEL})
+        "narrative": note, "ai_reason": AI_REASONS.get(ai, ""), "ai_model": ai_mod.MODEL, "fmt": fmt})
 
 
 @app.post("/doctor/{client_code}/{sample_date}/approve")
@@ -141,7 +171,7 @@ def doctor_approve(request: Request, client_code: str, sample_date: str):
         return render_error(request, 400, "Không duyệt được",
                             "Chỉ hồ sơ Sẵn sàng mới duyệt được. Hãy xem lại lý do trên màn hình bác sĩ.")
     log.info("Bác sĩ duyệt hồ sơ %s %s", client_code, sample_date)
-    return RedirectResponse(f"/doctor/{client_code}/{sample_date}", status_code=303)
+    return RedirectResponse(_doctor_url(client_code, sample_date), status_code=303)
 
 
 @app.post("/doctor/{client_code}/{sample_date}/narrative")
@@ -149,10 +179,13 @@ def doctor_narrative(request: Request, client_code: str, sample_date: str):
     rec = store.find(client_code, sample_date)
     if rec is None or rec.status != Status.READY:
         return _not_ready(request, client_code, sample_date, rec)
-    n = ai.get_or_create(build_report_view(rec), store.get_narrative, store.set_narrative)
+    if rec.approved:  # a paragraph added after approval would reach the client without review
+        return RedirectResponse(_doctor_url(client_code, sample_date), status_code=303)
+    n = ai_mod.get_or_create(build_report_view(rec), store.get_narrative, store.set_narrative,
+                             ai_mod.ollama_generate)
     log.info("AI diễn giải %s %s: %s", client_code, sample_date, n.reason.split(":")[0])
-    q = "" if n.text else "?ai_reason=" + urllib.parse.quote(n.reason)
-    return RedirectResponse(f"/doctor/{client_code}/{sample_date}{q}", status_code=303)
+    q = "" if n.text else "?ai=" + ("unavailable" if "không gọi được" in n.reason else "rejected")
+    return RedirectResponse(_doctor_url(client_code, sample_date) + q, status_code=303)
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -166,6 +199,13 @@ async def http_error(request: Request, exc: StarletteHTTPException):
 async def validation_error(request: Request, exc: RequestValidationError):
     return render_error(request, 400, "Yêu cầu không hợp lệ",
                         "Yêu cầu gửi lên không đúng dạng. Hãy thử lại từ trang nhập tệp.")
+
+
+@app.exception_handler(StoreError)
+async def store_error(request: Request, exc: StoreError):
+    log.error("Không lưu/đọc được cơ sở dữ liệu: %s", exc)
+    return render_error(request, 503, "Không lưu được dữ liệu",
+                        "Cơ sở dữ liệu đang không phản hồi. Thao tác chưa được ghi lại, hãy thử lại sau ít phút.")
 
 
 @app.exception_handler(Exception)

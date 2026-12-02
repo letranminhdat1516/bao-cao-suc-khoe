@@ -3,8 +3,9 @@
 Guarantees (what the exam asks for):
 - Every number in the paragraph must appear in the client's data (checked after generation; any
   other number rejects the paragraph).
-- Same input -> same paragraph: temperature 0 + fixed seed, and the accepted text is cached by a hash
-  of the exact facts + model + prompt version, so it is generated once and reused.
+- Same input -> same paragraph: the first try is greedy (temperature 0), retries use fixed seeds, and
+  the accepted paragraph is stored under a hash of the exact facts + model + prompt version, so every
+  later request returns exactly that paragraph (with PostgreSQL this survives a restart).
 - Report wording rules apply: banned words and diagnosis words reject the paragraph.
 If Ollama is not running, or the paragraph fails a check, there is simply no paragraph; the report
 works without it.
@@ -25,9 +26,17 @@ from app.report.view import ReportView
 
 MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
-PROMPT_VERSION = "v4"
+PROMPT_VERSION = "v5"
 MAX_CHARS = 300
-EXTRA_BANNED = ["bệnh", "chẩn đoán", "điều trị bằng", "thuốc", "nguy hiểm", "đáng lo"]
+EXTRA_BANNED = ["bệnh", "chẩn đoán", "điều trị bằng", "thuốc", "nguy hiểm", "đáng lo",
+                # disease names and alarm words: the paragraph must not diagnose or scare
+                "tiểu đường", "đái tháo đường", "suy", "ung thư", "viêm gan", "nhập viện", "cấp cứu",
+                "nguy", "xấu", "gấp", "tử vong", "biến chứng", "đột quỵ", "tim mạch"]
+# numbers written as words would slip past the digit check ("năm"/"ba"/"hai"/"một" are left out: they
+# are also ordinary words, e.g. năm = year)
+NUMBER_WORDS = {"mươi", "mười", "trăm", "nghìn", "ngàn", "triệu", "chín", "tám", "bảy", "sáu", "bốn", "nửa", "đôi"}
+ENGLISH = {"the", "and", "your", "you", "are", "is", "years", "year", "age", "of", "to", "with", "for",
+           "this", "that", "biological", "doctor", "blood", "please", "high", "low"}
 # small models sometimes slip into Malay/Indonesian; any of these words rejects the paragraph
 NOT_VIETNAMESE = {"tahun", "dan", "yang", "untuk", "adalah", "dengan", "anda", "ini", "itu", "tidak"}
 SEEDS = (42, 7, 1234)   # tried in this order: same input still gives the same result
@@ -47,6 +56,7 @@ def facts(v: ReportView) -> dict:
         "tuoi_sinh_hoc": v.bio_text,
         "chenh_lech_nam": v.diff_text,
         "cao_hon": v.bar_bio_pct > v.bar_chrono_pct,
+        "gan_bang": v.diff_text in ("0,0", "0.0"),
         "chi_so": [f"{r.label} {r.value_text} {r.unit}" for r in v.rows],
         "can_trao_doi": v.talk_points,
     }
@@ -77,8 +87,10 @@ def _norm_num(s: str) -> str:
 
 
 def allowed_numbers(f: dict) -> set[str]:
-    blob = " ".join([f["tuoi_theo_nam_sinh"], f["tuoi_sinh_hoc"], f["chenh_lech_nam"], *f["chi_so"],
-                     *f["can_trao_doi"]])
+    """Only the ages, the difference, and numbers inside the talk points (e.g. "2–4 tuần").
+    Indicator values and unit strings (10³/µL) are deliberately not allowed: they made small
+    integers pass."""
+    blob = " ".join([f["tuoi_theo_nam_sinh"], f["tuoi_sinh_hoc"], f["chenh_lech_nam"], *f["can_trao_doi"]])
     return {_norm_num(n) for n in _NUM.findall(blob)}
 
 
@@ -96,8 +108,12 @@ def check(text: str, f: dict) -> str | None:
     if re.search(r"[\u3040-\u30ff\u3400-\u9fff]", t):
         return "có chữ không phải tiếng Việt"
     words = set(re.findall(r"[a-zà-ỹđ]+", low))
-    if words & NOT_VIETNAMESE:
-        return "có từ không phải tiếng Việt: " + ", ".join(sorted(words & NOT_VIETNAMESE))
+    if words & (NOT_VIETNAMESE | ENGLISH):
+        return "có từ không phải tiếng Việt: " + ", ".join(sorted(words & (NOT_VIETNAMESE | ENGLISH)))
+    if words & NUMBER_WORDS:
+        return "có số viết bằng chữ: " + ", ".join(sorted(words & NUMBER_WORDS))
+    if re.search(r"(?<![\d\s])[-−–]\s?\d|(?:^|\s)[-−]\d", t):
+        return "có số âm"
     if len([x for x in re.split(r"[.!?]+", t) if x.strip()]) > 3:
         return "nhiều hơn 3 câu"
     ok = allowed_numbers(f)
@@ -106,6 +122,10 @@ def check(text: str, f: dict) -> str | None:
         return "có số không có trong dữ liệu: " + ", ".join(bad)
     if f["tuoi_sinh_hoc"] not in t:
         return "không nhắc đúng tuổi sinh học ước tính"
+    want, wrong = (("gần bằng", None) if f.get("gan_bang") else
+                   ("cao hơn", "thấp hơn") if f["cao_hon"] else ("thấp hơn", "cao hơn"))
+    if want not in low or (wrong and wrong in low):
+        return f"không nói đúng chiều so sánh (phải là '{want}')"
     return None
 
 

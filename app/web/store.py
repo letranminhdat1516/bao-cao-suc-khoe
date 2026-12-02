@@ -14,6 +14,12 @@ from app.rules.models import Batch, Record
 from app.web.serialize import batch_from_dict, batch_to_dict
 
 log = logging.getLogger("app.store")
+
+
+class StoreError(Exception):
+    """The database could not be read or written. Memory is left unchanged."""
+
+
 _lock = threading.Lock()
 _batch: Batch | None = None
 _narr: dict[str, str] = {}
@@ -23,7 +29,10 @@ _loaded = False
 
 def _conn():
     import psycopg  # only needed when DATABASE_URL is set
-    return psycopg.connect(_DB_URL, autocommit=True)
+    try:
+        return psycopg.connect(_DB_URL, autocommit=True, connect_timeout=5)
+    except psycopg.Error as e:
+        raise StoreError(type(e).__name__) from None
 
 
 def _db_init_and_load() -> None:
@@ -32,23 +41,45 @@ def _db_init_and_load() -> None:
     if _loaded or not _DB_URL:
         _loaded = True
         return
-    with _conn() as c:
-        c.execute("CREATE TABLE IF NOT EXISTS app_kv (key text PRIMARY KEY, value jsonb NOT NULL)")
-        for key, value in c.execute("SELECT key, value FROM app_kv").fetchall():
-            if key == "batch":
-                _batch = batch_from_dict(value)
-            elif key.startswith("narr:"):
-                _narr[key[5:]] = value["text"]
+    import psycopg
+    try:
+        with _conn() as c:
+            c.execute("CREATE TABLE IF NOT EXISTS app_kv (key text PRIMARY KEY, value jsonb NOT NULL)")
+            rows = c.execute("SELECT key, value FROM app_kv").fetchall()
+    except psycopg.Error as e:
+        raise StoreError(type(e).__name__) from None
+    for key, value in rows:
+        if key == "batch":
+            _batch = batch_from_dict(value)
+        elif key.startswith("narr:"):
+            _narr[key[5:]] = value["text"]
     _loaded = True
     log.info("store: PostgreSQL, %s", "có lô dữ liệu" if _batch else "chưa có lô")
 
 
 def _db_put(key: str, value: dict) -> None:
+    """Write first, change memory only after this returns (callers keep that order)."""
     if not _DB_URL:
         return
-    with _conn() as c:
-        c.execute("INSERT INTO app_kv (key, value) VALUES (%s, %s::jsonb) "
-                  "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", (key, json.dumps(value)))
+    import psycopg
+    try:
+        with _conn() as c:
+            c.execute("INSERT INTO app_kv (key, value) VALUES (%s, %s::jsonb) "
+                      "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", (key, json.dumps(value)))
+    except psycopg.Error as e:
+        raise StoreError(type(e).__name__) from None
+
+
+def ping() -> bool:
+    """For /healthz: True in memory mode, or when PostgreSQL answers."""
+    if not _DB_URL:
+        return True
+    try:
+        with _conn() as c:
+            c.execute("SELECT 1")
+        return True
+    except Exception:
+        return False
 
 
 def backend() -> str:
@@ -65,8 +96,8 @@ def set_batch(b: Batch) -> None:
     global _batch
     with _lock:
         _db_init_and_load()
-        _batch = b
         _db_put("batch", batch_to_dict(b))
+        _batch = b
 
 
 def find(code: str, date: str) -> Record | None:
@@ -89,8 +120,12 @@ def approve(code: str, date: str) -> bool:
             return False
         for r in _batch.records:
             if r.client_code == code and r.sample_date == date and r.status == Status.READY:
+                d = batch_to_dict(_batch)
+                for x in d["records"]:
+                    if x["client_code"] == code and x["sample_date"] == date:
+                        x["approved"] = True
+                _db_put("batch", d)       # persisted first, so a DB failure cannot leave it printable
                 r.approved = True
-                _db_put("batch", batch_to_dict(_batch))
                 return True
         return False
 
@@ -104,12 +139,13 @@ def get_narrative(key: str) -> str | None:
 def set_narrative(key: str, text: str) -> None:
     with _lock:
         _db_init_and_load()
-        _narr[key] = text
         _db_put("narr:" + key, {"text": text})
+        _narr[key] = text
 
 
 def reset() -> None:
-    """Tests only: forget in-memory state (does not touch the database)."""
+    """Tests only: forget in-memory state. In PostgreSQL mode the next call reloads what is saved
+    (that is what a restart does); tests run in memory mode unless they opt in (tests/conftest.py)."""
     global _batch, _loaded
     with _lock:
         _batch = None

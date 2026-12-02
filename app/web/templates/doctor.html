@@ -34,7 +34,7 @@ form{margin:0}
         <td><b>{{ r.label }}</b></td>
         <td class="num">{% if r.m %}{{ r.m.raw_value }}{% else %}<span class="flag">không dùng được</span>{% endif %}</td>
         <td class="num">{% if r.m %}{{ r.m.raw_unit or "(mặc định)" }}{% endif %}</td>
-        <td class="num">{% if r.m %}{{ r.m.value }} {{ r.unit }}{% endif %}</td>
+        <td class="num">{% if r.m %}{{ fmt(r.m.value, 3).rstrip("0").rstrip(",") }} {{ r.unit }}{% endif %}</td>
         <td class="num">{{ r.range[0] }} – {{ r.range[1] }}</td>
         <td class="flag">{{ r.flag }}</td>
       </tr>{% endfor %}
@@ -58,6 +58,8 @@ form{margin:0}
       <h2>Đoạn diễn giải AI</h2>
       {% if narrative %}<div class="ai-text">{{ narrative }}</div>
       <small class="micro">Đã kiểm: mọi con số có trong dữ liệu, không có từ cấm. Đoạn này sẽ hiện trên báo cáo tiếng Việt.</small>
+      {% elif rec.approved %}
+      <small class="micro">Hồ sơ đã duyệt không có đoạn AI. Muốn có đoạn AI thì tạo trước khi duyệt.</small>
       {% else %}
       <form method="post" action="/doctor/{{ rec.client_code|urlencode }}/{{ rec.sample_date|urlencode }}/narrative">
         <button type="submit" class="btn-soft">Tạo đoạn diễn giải</button>

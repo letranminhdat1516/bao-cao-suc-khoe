@@ -4,7 +4,7 @@
 
 Bài thực hành vòng 2, vị trí Junior Software Engineer (Health-Tech). Toàn bộ dữ liệu trong repo là dữ liệu hư cấu của đề.
 
-![Python](https://img.shields.io/badge/python-3.11%2B-0b7d61) ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-0b7d61) ![tests](https://img.shields.io/badge/tests-184%20passed-0b7d61) ![license](https://img.shields.io/badge/data-h%C6%B0%20c%E1%BA%A5u-55615d)
+![Python](https://img.shields.io/badge/python-3.11%2B-0b7d61) ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-0b7d61) ![tests](https://img.shields.io/badge/tests-196%20passed-0b7d61) ![license](https://img.shields.io/badge/data-h%C6%B0%20c%E1%BA%A5u-55615d)
 
 | Bản nộp | Ở đâu |
 |---|---|
@@ -68,7 +68,7 @@ flowchart LR
 | `app/report/` | Dữ liệu và lời văn báo cáo (tiếng Việt, tiếng Anh), định dạng số |
 | `app/ai/` | Đoạn diễn giải AI và bộ kiểm |
 | `app/web/` | FastAPI + Jinja2, lưu trữ (bộ nhớ hoặc PostgreSQL), giao diện, font Be Vietnam Pro đóng gói sẵn |
-| `tests/` | 184 test pytest |
+| `tests/` | 197 test pytest (1 test PostgreSQL cần database thử) |
 | `scripts/` | Kiểm tra đầu-cuối qua HTTP, xuất 3 PDF |
 
 Hợp đồng duy nhất giữa web và luật là `process_batch(data: bytes, today: date) -> Batch`.
@@ -77,16 +77,19 @@ Hợp đồng duy nhất giữa web và luật là `process_batch(data: bytes, t
 
 Bác sĩ bấm **Tạo đoạn diễn giải** trên màn hình bác sĩ. Model `qwen2.5:3b` chạy trên máy qua Ollama viết hai câu cho khách. Đoạn văn chỉ được lưu và hiện trên báo cáo khi qua đủ các kiểm:
 
-- mọi con số trong đoạn có trong dữ liệu của khách, và phải có đúng tuổi sinh học;
-- không có từ cấm, không có từ chẩn đoán, không lẫn tiếng nước khác, tối đa 3 câu và 300 ký tự;
-- cùng đầu vào ra cùng đoạn văn: lần đầu chạy với temperature 0, thử lại với seed cố định, kết quả được lưu theo mã băm của dữ liệu.
+- chỉ được dùng các số tuổi, số năm chênh lệch và số trong mục cần trao đổi (ví dụ "2–4 tuần"); không số âm, không số viết bằng chữ; phải có đúng tuổi sinh học và đúng chiều "cao hơn" / "thấp hơn";
+- không có từ cấm, tên bệnh hay từ gây hoảng (danh sách trong `app/ai/narrative.py`), không có từ tiếng Anh, tiếng Indonesia hay chữ Hán thường gặp, tối đa 3 câu và 300 ký tự;
+- đoạn được tạo trước khi bác sĩ duyệt; báo cáo luôn kèm câu "Đây chỉ là ước tính để tham khảo." nếu đoạn văn chưa có;
+- cùng đầu vào ra cùng đoạn văn: lần đầu chạy với temperature 0, các lần thử lại dùng seed cố định, và đoạn đã chấp nhận được lưu theo mã băm của dữ liệu nên mọi lần sau trả lại đúng đoạn đó (bản Docker lưu vào PostgreSQL nên giữ qua khởi động lại).
+
+Bộ kiểm là danh sách từ và luật số, không hiểu nghĩa câu; nó chặn được các lỗi thường gặp nhưng không thay được việc bác sĩ đọc đoạn văn trước khi duyệt.
 
 Với model 3B, các đoạn sinh ra cho tệp mẫu hiện đều bị loại (lẫn từ tiếng Indonesia, dài quá), nên báo cáo hiện không có đoạn AI. Đổi model bằng biến `OLLAMA_MODEL`, ví dụ `qwen2.5:7b`.
 
 ## Kiểm thử
 
 ```bash
-.venv/bin/pytest                          # 184 test (1 test PostgreSQL chạy khi có DATABASE_URL)
+.venv/bin/pytest                          # 196 test; thêm TEST_DATABASE_URL=postgresql://... để chạy cả test PostgreSQL
 .venv/bin/python scripts/e2e_sample.py    # cần app đang chạy: tệp mẫu qua HTTP
 .venv/bin/python scripts/e2e_hidden.py    # "tệp ẩn" giả lập: 34 ca bẫy, 39 phép kiểm
 scripts/make_pdfs.sh                      # in 3 báo cáo bằng Chrome, báo lỗi nếu PDF nào khác 1 trang
@@ -96,7 +99,8 @@ scripts/make_pdfs.sh                      # in 3 báo cáo bằng Chrome, báo l
 
 Bằng chứng chạy ngày 02/12/2026:
 
-- `pytest`: **184 passed, 1 skipped** (test PostgreSQL, đã kiểm tay bằng Docker ở dòng R29).
+- `pytest`: **196 passed, 1 skipped**; với `TEST_DATABASE_URL` trỏ tới một PostgreSQL tạm: **197 passed**.
+- `docker compose up --build`: nhập, duyệt, khởi động lại app thì báo cáo vẫn mở; POST từ trang khác bị chặn (403); tắt database thì `/healthz` trả 503 và thao tác hiện trang "Không lưu được dữ liệu".
 - `e2e_sample.py`: đúng 7 trạng thái; tuổi sinh học BGT-001 = 48,4, BGT-003 = 41,0, BGT-004 = 86,4 (3 cờ); báo cáo BGT-002 trả 404.
 - `e2e_hidden.py`: **39 checks, 0 failed**.
 - `make_pdfs.sh`: 3 PDF, mỗi bản 1 trang. Bản tiếng Anh và ca 4 cờ kèm đoạn AI dài nhất cũng 1 trang.
@@ -129,18 +133,19 @@ Bằng chứng chạy ngày 02/12/2026:
 | R22 | Lời văn, không từ cấm, thân ≥ 12pt | `app/report/texts.py` | `test_view.py::test_all_texts_free_of_banned_words`; `test_report.py::test_no_font_size_below_12pt` | ✅ |
 | R23 | Không PII trong URL/log | `app/web/main.py`, `logging_setup.py` | `test_web_flow.py::test_no_pii_in_logs`, `test_clients_hrefs_have_no_names`; e2e_hidden kiểm link | ✅ |
 | R24 | Chạy một lệnh | `run.sh`, `Mo-ung-dung.command`, `Mo-ung-dung.bat`, `compose.yaml` | Clone sạch: `./run.sh` lên, `/healthz` ok (macOS). `docker compose up --build` lên, healthz ok. `Mo-ung-dung.bat` chưa chạy trên máy Windows thật | ⚠️ |
-| R25 | Test tính toán và phân loại | `tests/`, `scripts/e2e_*.py` | 184 passed; e2e 39/39 | ✅ |
+| R25 | Test tính toán và phân loại | `tests/`, `scripts/e2e_*.py` | 196 passed; e2e 39/39 | ✅ |
 | R26 | Commit theo từng bước | git | `git log --oneline master..feat/app` | ✅ |
 | R27 | 3 PDF, video, GHI-CHU | `deliverables/`, `GHI-CHU.md` | 3 PDF (mỗi bản 1 trang), `video-demo.mp4` 2:10 (gửi kèm, không nằm trong git), GHI-CHU 2 trang | ✅ |
-| R28 (điểm cộng) | Màn hình bác sĩ, bấm Duyệt mới in được | `app/web/main.py`, `doctor.html`, `locked.html`, `store.approve` | `test_bonus.py` (report_locked_until_doctor_approves, cannot_approve_not_ready, doctor_screen_shows_raw_values…, formula_name_never_on_client_report) | ✅ |
-| R29 (điểm cộng) | Docker + PostgreSQL | `Dockerfile`, `compose.yaml`, `app/web/store.py`, `serialize.py` | `docker compose up --build`: nhập, duyệt, khởi động lại app, báo cáo vẫn mở được; `test_bonus.py::test_batch_json_roundtrip_is_lossless` | ✅ |
+| R28 (điểm cộng) | Màn hình bác sĩ, bấm Duyệt mới in được | `app/web/main.py`, `doctor.html`, `locked.html`, `store.approve` | `test_bonus.py` (report_locked_until_doctor_approves, cannot_approve…, doctor_screen_shows_raw_values…, formula_name_never…, cross_site_post_is_refused, no_narrative_generation_after_approval) | ✅ |
+| R29 (điểm cộng) | Docker + PostgreSQL | `Dockerfile`, `compose.yaml`, `app/web/store.py`, `serialize.py` | `docker compose up --build`: nhập, duyệt, khởi động lại app, báo cáo vẫn mở được; `test_bonus.py` (batch_json_roundtrip, postgres_survives_restart, db_failure_leaves_memory_unchanged) | ✅ |
 | R30 (điểm cộng) | Báo cáo song ngữ Việt / Anh | `app/report/texts_en.py`, `view.py`, `report.html` | `test_bonus.py::test_english_report`, `test_english_texts_cover_every_indicator_and_flag`; bản EN in 1 trang | ✅ |
-| R31 (điểm cộng) | Đoạn diễn giải AI chạy trên máy, kiểm số, tất định | `app/ai/narrative.py` | `test_bonus.py` (check_rejects ×6, same_input_same_paragraph…, bad_paragraph_is_never_stored…, model_unavailable…) | ⚠️ cơ chế xong; model 3B chưa viết đạt chuẩn nên báo cáo hiện không có đoạn AI |
+| R31 (điểm cộng) | Đoạn diễn giải AI chạy trên máy, kiểm số, tất định | `app/ai/narrative.py` | `test_bonus.py` (check_rejects ×13, same_input_same_paragraph…, bad_paragraph_is_never_stored…, model_unavailable…) | ⚠️ cơ chế xong; model 3B chưa viết đạt chuẩn nên báo cáo hiện không có đoạn AI |
 ## Bảo vệ thông tin cá nhân
 
 - URL chỉ dùng mã khách và ngày, không dùng họ tên.
 - Log chỉ ghi số dòng, mã khách và số hồ sơ theo trạng thái; có test kiểm log không chứa họ tên, số điện thoại.
-- Không commit dữ liệu sinh ra khi chạy, khóa hay mật khẩu. PostgreSQL trong `compose.yaml` không mở cổng ra ngoài và không cần mật khẩu trong repo.
+- Không commit dữ liệu sinh ra khi chạy, khóa hay mật khẩu. PostgreSQL trong `compose.yaml` không công bố cổng ra ngoài và không có mật khẩu trong repo (dùng trust trong mạng docker; trên Linux máy chủ vẫn với tới được qua IP bridge, chấp nhận được cho máy phòng khám). Lô dữ liệu, kể cả họ tên và số điện thoại, nằm trong volume `dbdata`; xóa bằng `docker compose down -v`.
+- Lệnh POST của bác sĩ (duyệt, tạo đoạn AI) bị từ chối nếu gửi từ trang web khác (kiểm `Origin`/`Referer`).
 - Server chỉ nghe `127.0.0.1`; không có đăng nhập vì app chạy trên máy phòng khám.
 
 ## Giới hạn
