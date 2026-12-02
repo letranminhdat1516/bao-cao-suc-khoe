@@ -1,6 +1,6 @@
 # docker compose up --build  ->  http://127.0.0.1:8000
 # app + PostgreSQL: imported batches, doctor approvals and AI paragraphs survive a restart.
-# The AI paragraph uses Ollama on the host (optional): ollama pull qwen2.5:3b
+# The AI paragraph uses Ollama on the host (optional): pull the model from the app's Setup page
 services:
   db:
     image: postgres:16-alpine

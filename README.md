@@ -4,7 +4,7 @@
 
 Bài thực hành vòng 2, vị trí Junior Software Engineer (Health-Tech). Toàn bộ dữ liệu trong repo là dữ liệu hư cấu của đề.
 
-![Python](https://img.shields.io/badge/python-3.11%2B-0b7d61) ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-0b7d61) ![tests](https://img.shields.io/badge/tests-207%20passed-0b7d61) ![license](https://img.shields.io/badge/data-h%C6%B0%20c%E1%BA%A5u-55615d)
+![Python](https://img.shields.io/badge/python-3.11%2B-0b7d61) ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-0b7d61) ![tests](https://img.shields.io/badge/tests-210%20passed-0b7d61) ![license](https://img.shields.io/badge/data-h%C6%B0%20c%E1%BA%A5u-55615d)
 
 | Bản nộp | Ở đâu |
 |---|---|
@@ -88,14 +88,14 @@ flowchart LR
 | `app/report/` | Dữ liệu và lời văn báo cáo (tiếng Việt, tiếng Anh), định dạng số |
 | `app/ai/` | Đoạn diễn giải AI và bộ kiểm |
 | `app/web/` | FastAPI + Jinja2, lưu trữ (bộ nhớ hoặc PostgreSQL), giao diện, trang Thiết lập, font Be Vietnam Pro đóng gói sẵn |
-| `tests/` | 208 test pytest (1 test PostgreSQL cần database thử) |
+| `tests/` | 211 test pytest (1 test PostgreSQL cần database thử) |
 | `scripts/` | Kiểm tra đầu-cuối qua HTTP, xuất 3 PDF |
 
 Hợp đồng duy nhất giữa web và luật là `process_batch(data: bytes, today: date) -> Batch`.
 
 ### Đoạn diễn giải AI
 
-Bác sĩ bấm **Tạo đoạn diễn giải** trên màn hình bác sĩ. Model `qwen2.5:3b` chạy trên máy qua Ollama viết hai câu cho khách. Đoạn văn chỉ được lưu và hiện trên báo cáo khi qua đủ các kiểm:
+Bác sĩ bấm **Tạo đoạn diễn giải** trên màn hình bác sĩ. Model `qwen2.5:7b` (mặc định, chọn được trên trang Thiết lập) chạy trên máy qua Ollama viết hai câu cho khách. Đoạn văn chỉ được lưu và hiện trên báo cáo khi qua đủ các kiểm:
 
 - chỉ được dùng các số tuổi, số năm chênh lệch và số trong mục cần trao đổi (ví dụ "2–4 tuần"); không số âm, không số viết bằng chữ; phải có đúng tuổi sinh học và đúng chiều "cao hơn" / "thấp hơn";
 - không có từ cấm, tên bệnh hay từ gây hoảng (danh sách trong `app/ai/narrative.py`), không có từ tiếng Anh, tiếng Indonesia hay chữ Hán thường gặp, tối đa 3 câu và 300 ký tự;
@@ -104,12 +104,12 @@ Bác sĩ bấm **Tạo đoạn diễn giải** trên màn hình bác sĩ. Model 
 
 Bộ kiểm là danh sách từ và luật số, không hiểu nghĩa câu; nó chặn được các lỗi thường gặp nhưng không thay được việc bác sĩ đọc đoạn văn trước khi duyệt.
 
-Với model 3B, các đoạn sinh ra cho tệp mẫu hiện đều bị loại (lẫn từ tiếng Indonesia, dài quá), nên báo cáo hiện không có đoạn AI. Đổi model bằng biến `OLLAMA_MODEL`, ví dụ `qwen2.5:7b`.
+Với `qwen2.5:7b`, đoạn AI của BGT-001, BGT-003, BGT-004 và ca 4 cờ SAI-12 đều qua bộ kiểm, chạy lại ra y hệt, và có trong 3 PDF nộp bài. Model `qwen2.5:3b` nhẹ hơn nhưng trên tệp mẫu luôn bị loại (lẫn từ tiếng Indonesia, viết quá dài).
 
 ## Kiểm thử
 
 ```bash
-.venv/bin/pytest                          # 207 test; thêm TEST_DATABASE_URL=postgresql://... để chạy cả test PostgreSQL
+.venv/bin/pytest                          # 210 test; thêm TEST_DATABASE_URL=postgresql://... để chạy cả test PostgreSQL
 .venv/bin/python scripts/e2e_sample.py    # cần app đang chạy: tệp mẫu qua HTTP
 .venv/bin/python scripts/e2e_hidden.py    # "tệp ẩn" giả lập: 34 ca bẫy, 39 phép kiểm
 scripts/make_pdfs.sh                      # in 3 báo cáo bằng Chrome, báo lỗi nếu PDF nào khác 1 trang
@@ -119,7 +119,7 @@ scripts/make_pdfs.sh                      # in 3 báo cáo bằng Chrome, báo l
 
 Bằng chứng chạy ngày 02/12/2026:
 
-- `pytest`: **207 passed, 1 skipped**; với `TEST_DATABASE_URL` trỏ tới một PostgreSQL tạm, test PostgreSQL cũng qua.
+- `pytest`: **210 passed, 1 skipped**; với `TEST_DATABASE_URL` trỏ tới một PostgreSQL tạm, test PostgreSQL cũng qua.
 - `docker compose up --build`: nhập, duyệt, khởi động lại app thì báo cáo vẫn mở; POST từ trang khác bị chặn (403); tắt database thì `/healthz` trả 503 và thao tác hiện trang "Không lưu được dữ liệu".
 - `e2e_sample.py`: đúng 7 trạng thái; tuổi sinh học BGT-001 = 48,4, BGT-003 = 41,0, BGT-004 = 86,4 (3 cờ); báo cáo BGT-002 trả 404.
 - `e2e_hidden.py`: **39 checks, 0 failed**.
@@ -153,13 +153,13 @@ Bằng chứng chạy ngày 02/12/2026:
 | R22 | Lời văn, không từ cấm, thân ≥ 12pt | `app/report/texts.py` | `test_view.py::test_all_texts_free_of_banned_words`; `test_report.py::test_no_font_size_below_12pt` | ✅ |
 | R23 | Không PII trong URL/log | `app/web/main.py`, `logging_setup.py` | `test_web_flow.py::test_no_pii_in_logs`, `test_clients_hrefs_have_no_names`; e2e_hidden kiểm link | ✅ |
 | R24 | Chạy một lệnh, cài trên máy mới | `run.sh`, `Mo-ung-dung.command`, `Mo-ung-dung.bat`, `compose.yaml`, trang `/setup` | Clone sạch: `./run.sh` lên, `/healthz` ok (macOS). `docker compose up --build` lên, healthz ok. `Mo-ung-dung.bat` chưa chạy trên máy Windows thật | ⚠️ |
-| R25 | Test tính toán và phân loại | `tests/`, `scripts/e2e_*.py` | 207 passed; e2e 39/39 | ✅ |
+| R25 | Test tính toán và phân loại | `tests/`, `scripts/e2e_*.py` | 210 passed; e2e 39/39 | ✅ |
 | R26 | Commit theo từng bước | git | `git log --oneline master..feat/app` | ✅ |
 | R27 | 3 PDF, video, GHI-CHU | `deliverables/`, `GHI-CHU.md` | 3 PDF (mỗi bản 1 trang), `video-demo.mp4` 2:10 (gửi kèm, không nằm trong git), GHI-CHU 2 trang | ✅ |
 | R28 (điểm cộng) | Màn hình bác sĩ, bấm Duyệt mới in được | `app/web/main.py`, `doctor.html`, `locked.html`, `store.approve` | `test_bonus.py` (report_locked_until_doctor_approves, cannot_approve…, doctor_screen_shows_raw_values…, formula_name_never…, cross_site_post_is_refused, no_narrative_generation_after_approval) | ✅ |
 | R29 (điểm cộng) | Docker + PostgreSQL | `Dockerfile`, `compose.yaml`, `app/web/store.py`, `serialize.py` | `docker compose up --build`: nhập, duyệt, khởi động lại app, báo cáo vẫn mở được; `test_bonus.py` (batch_json_roundtrip, postgres_survives_restart, db_failure_leaves_memory_unchanged) | ✅ |
 | R30 (điểm cộng) | Báo cáo song ngữ Việt / Anh | `app/report/texts_en.py`, `view.py`, `report.html` | `test_bonus.py::test_english_report`, `test_english_texts_cover_every_indicator_and_flag`; bản EN in 1 trang | ✅ |
-| R31 (điểm cộng) | Đoạn diễn giải AI chạy trên máy, kiểm số, tất định | `app/ai/narrative.py` | `test_bonus.py` (check_rejects ×13, same_input_same_paragraph…, bad_paragraph_is_never_stored…, model_unavailable…) | ⚠️ cơ chế xong; model 3B chưa viết đạt chuẩn nên báo cáo hiện không có đoạn AI |
+| R31 (điểm cộng) | Đoạn diễn giải AI chạy trên máy, kiểm số, tất định | `app/ai/narrative.py` | `test_bonus.py` (check_rejects ×13, same_input_same_paragraph…, bad_paragraph_is_never_stored…, model_unavailable…) | ✅ (qwen2.5:7b; 3 PDF có đoạn AI) |
 ## Bảo vệ thông tin cá nhân
 
 - URL chỉ dùng mã khách và ngày, không dùng họ tên.
@@ -171,6 +171,6 @@ Bằng chứng chạy ngày 02/12/2026:
 ## Giới hạn
 
 - `Mo-ung-dung.bat` chưa được chạy thử trên máy Windows thật.
-- Model AI 3B chưa viết được đoạn đạt chuẩn cho tệp mẫu; cơ chế kiểm đã chạy đúng, model lớn hơn sẽ cho kết quả tốt hơn.
+- Đoạn AI cần Ollama và model khoảng 4,7 GB; máy không có thì báo cáo dùng câu giải thích soạn sẵn.
 - `./run.sh` lưu trong bộ nhớ (tắt app là mất); bản Docker lưu vào PostgreSQL.
 - Việc duyệt không gắn với tài khoản bác sĩ cụ thể, vì app chưa có đăng nhập.

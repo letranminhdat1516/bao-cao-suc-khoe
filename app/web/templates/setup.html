@@ -76,7 +76,7 @@ code{background:var(--ground);padding:.1rem .4rem;border-radius:6px;font-family:
       <p>Ollama {{ ollama.version }} đang chạy. Model đã có: {{ ollama.models|join(", ") if ollama.models else "chưa có" }}.</p>
       <form class="row" method="post" action="/setup/ai/model">
         <label for="model">Model dùng cho đoạn AI</label>
-        <select id="model" name="model">{% for m in models %}<option value="{{ m }}" {% if m == model %}selected{% endif %}>{{ m }}{% if m == "qwen2.5:3b" %} (1,9 GB){% else %} (4,7 GB, viết tốt hơn){% endif %}</option>{% endfor %}</select>
+        <select id="model" name="model">{% for m in models %}<option value="{{ m }}" {% if m == model %}selected{% endif %}>{{ m }}{% if m == "qwen2.5:3b" %} (1,9 GB, nhẹ hơn nhưng hay bị loại){% else %} (4,7 GB, khuyên dùng){% endif %}</option>{% endfor %}</select>
         <button type="submit" class="btn-soft">Lưu lựa chọn</button>
       </form>
       {% if pull.state == "pulling" %}

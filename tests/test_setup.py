@@ -32,12 +32,13 @@ def test_sample_button_loads_the_seven_clients():
 
 def test_choose_model_is_saved_and_used(monkeypatch):
     monkeypatch.setattr(ollama, "status", lambda: {"running": True, "version": "0.34", "models": ["qwen2.5:3b"]})
-    r = c.post("/setup/ai/model", data={"model": "qwen2.5:7b"}, follow_redirects=False)
-    assert r.status_code == 303 and store.get_setting("ai_model") == "qwen2.5:7b"
+    monkeypatch.setattr(ollama, "status", lambda: {"running": True, "version": "0.34", "models": ["qwen2.5:7b"]})
+    r = c.post("/setup/ai/model", data={"model": "qwen2.5:3b"}, follow_redirects=False)
+    assert r.status_code == 303 and store.get_setting("ai_model") == "qwen2.5:3b"
     t = c.get("/setup").text
-    assert 'value="qwen2.5:7b" selected' in t and "Tải model qwen2.5:7b" in t   # not installed yet
-    assert ai.MODEL == "qwen2.5:7b"
-    ai.set_model("qwen2.5:3b")
+    assert 'value="qwen2.5:3b" selected' in t and "Tải model qwen2.5:3b" in t   # not installed yet
+    assert ai.MODEL == "qwen2.5:3b"
+    ai.set_model(ai.DEFAULT_MODEL)
 
 
 def test_unknown_model_is_refused():

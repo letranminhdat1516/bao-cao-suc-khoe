@@ -245,3 +245,13 @@ def test_db_failure_leaves_memory_unchanged_and_shows_a_page(client, monkeypatch
     assert r.status_code == 503 and "Không lưu được dữ liệu" in r.text
     assert not rec("BGT-001").approved                      # not printable without a saved approval
     assert client.get("/healthz").status_code == 503
+
+
+def test_caveat_not_repeated_when_ai_already_says_it(client, monkeypatch):
+    good = ("Tuổi sinh học ước tính của Anh/Chị là 86,4 tuổi, cao hơn tuổi theo năm sinh, đây chỉ là ước tính. "
+            "Anh/Chị nên trao đổi với bác sĩ.")
+    monkeypatch.setattr(ai, "ollama_generate", lambda p, seed=42: good)
+    client.post("/doctor/BGT-004/2026-11-22/narrative", follow_redirects=False)
+    store.approve("BGT-004", "2026-11-22")
+    t = client.get("/report/BGT-004/2026-11-22").text
+    assert good in t and "Đây chỉ là ước tính để tham khảo." not in t

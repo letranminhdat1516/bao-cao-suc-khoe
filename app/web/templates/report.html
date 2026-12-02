@@ -98,7 +98,7 @@
       <span class="val">{{ v.bio_text }} <small>{{ t.years }}</small></span></div>
     <span></span><div class="scale" aria-hidden="true"><span class="s0">0</span><span class="s50">50</span><span class="s100">{{ t.scale_end }}</span></div><span></span>
   </div>
-  <p class="info"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b7d61" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg><span><b>{% if v.diff_text in ("0,0", "0.0") %}{{ t.same }}{% elif lower %}{{ t.lower.replace("{x}", v.diff_text) }}{% else %}{{ t.higher.replace("{x}", v.diff_text) }}{% endif %}</b> {% if narrative %}{{ narrative }}{% if caveat not in narrative %} {{ caveat }}{% endif %}{% if higher and "trao đổi" not in narrative %} Anh/Chị có thể trao đổi thêm với bác sĩ.{% endif %}<small class="micro">{{ t.ai_note }}</small>{% else %}{{ v.diff_sentence }}{% endif %}</span></p>
+  <p class="info"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b7d61" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg><span><b>{% if v.diff_text in ("0,0", "0.0") %}{{ t.same }}{% elif lower %}{{ t.lower.replace("{x}", v.diff_text) }}{% else %}{{ t.higher.replace("{x}", v.diff_text) }}{% endif %}</b> {% if narrative %}{{ narrative }}{% if "chỉ là ước tính" not in narrative|lower %} {{ caveat }}{% endif %}{% if higher and "trao đổi" not in narrative %} Anh/Chị có thể trao đổi thêm với bác sĩ.{% endif %}<small class="micro">{{ t.ai_note }}</small>{% else %}{{ v.diff_sentence }}{% endif %}</span></p>
 </section>
 <div class="tbl">
 <table>

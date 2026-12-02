@@ -24,8 +24,10 @@ from typing import Callable
 from app.report.texts import BANNED_WORDS
 from app.report.view import ReportView
 
-MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
-SUPPORTED_MODELS = ("qwen2.5:3b", "qwen2.5:7b")   # offered on the setup page
+MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:7b")
+# offered on the setup page; 7b is the default because 3b output failed the guard on the sample data
+SUPPORTED_MODELS = ("qwen2.5:7b", "qwen2.5:3b")
+DEFAULT_MODEL = MODEL
 
 
 def set_model(name: str | None) -> None:
