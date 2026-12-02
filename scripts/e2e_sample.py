@@ -10,6 +10,13 @@ def post(path, data, name="f.csv"):
     try:
         r = urllib.request.build_opener(NoRedir).open(req); return r.status, r.read().decode()
     except urllib.error.HTTPError as e: return e.code, e.read().decode()
+def approve(code, date):
+    req = urllib.request.Request(f"{BASE}/doctor/{code}/{date}/approve", data=b"", method="POST")
+    class NoRedir(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k): return None
+    try: urllib.request.build_opener(NoRedir).open(req)
+    except urllib.error.HTTPError as e:
+        if e.code != 303: raise
 def rows():
     t = urllib.request.urlopen(BASE + "/clients").read().decode()
     out = []
@@ -26,6 +33,7 @@ if __name__ == "__main__":
     rs, _ = rows()
     for r in rs: print("  ", r)
     for code, date in [("BGT-001","2026-11-20"),("BGT-003","2026-11-22"),("BGT-004","2026-11-22")]:
+        approve(code, date)
         t = urllib.request.urlopen(f"{BASE}/report/{code}/{date}").read().decode()
         bio = re.search(r'meter bio.*?<span class="val">([\d,]+)', t, re.S).group(1)
         chrono = re.search(r'meter chrono.*?<span class="val">([\d,]+)', t, re.S).group(1)

@@ -5,7 +5,7 @@
 {%- else -%}<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.01"/></svg>
 {%- endif -%}
 {%- endmacro %}
-{% set hint = {'status-ready': 'In được báo cáo một trang A4', 'status-missing': 'Còn ô trống trong tệp', 'status-check': 'Số liệu nghi sai hoặc mâu thuẫn'} %}
+{% set hint = {'status-ready': 'In được sau khi bác sĩ duyệt', 'status-missing': 'Còn ô trống trong tệp', 'status-check': 'Số liệu nghi sai hoặc mâu thuẫn'} %}
 {% block title %}Danh sách khách{% endblock %}
 {% block head_extra %}
 <style>
@@ -77,12 +77,12 @@
     {% for i in r.issues %}<div>{{ i.message }}</div>{% endfor %}
     {% for n in r.notes %}<div class="sub">{{ n }}</div>{% endfor %}
   </td>
-  <td class="act">{% if r.status == READY %}<a class="btn btn-sm" href="/report/{{ r.client_code|urlencode }}/{{ r.sample_date|urlencode }}">Xem báo cáo</a>{% endif %}</td>
+  <td class="act">{% if r.status == READY and r.approved %}<a class="btn btn-sm" href="/report/{{ r.client_code|urlencode }}/{{ r.sample_date|urlencode }}">Xem báo cáo</a><small class="micro">Bác sĩ đã duyệt</small>{% elif r.status == READY %}<a class="btn btn-soft btn-sm" href="/doctor/{{ r.client_code|urlencode }}/{{ r.sample_date|urlencode }}">Bác sĩ duyệt</a>{% elif r.client_code %}<a class="btn btn-soft btn-sm" href="/doctor/{{ r.client_code|urlencode }}/{{ r.sample_date|urlencode }}">Chi tiết</a>{% endif %}</td>
 </tr>
 {% endfor %}
 </tbody>
 </table>
-<small class="micro caption">Chỉ hồ sơ Sẵn sàng mới có báo cáo. Lý do ghi rõ từng chỉ số cần bổ sung hoặc xem lại.</small>
+<small class="micro caption">Hồ sơ Sẵn sàng cần bác sĩ duyệt trước khi in báo cáo. Lý do ghi rõ từng chỉ số cần bổ sung hoặc xem lại.</small>
 </div>
 {% endif %}
 {% endblock %}

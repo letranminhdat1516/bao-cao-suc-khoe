@@ -29,8 +29,13 @@ def client():
 
 
 def _ready_urls():
-    return [f"/report/{r.client_code}/{r.sample_date}" for r in store.get_batch().records
-            if r.client_code in URLS]
+    # the doctor approves first (bonus R28): a report is only served after approval
+    out = []
+    for r in store.get_batch().records:
+        if r.client_code in URLS:
+            store.approve(r.client_code, r.sample_date)
+            out.append(f"/report/{r.client_code}/{r.sample_date}")
+    return out
 
 
 def test_report_content_and_no_banned_words(client):

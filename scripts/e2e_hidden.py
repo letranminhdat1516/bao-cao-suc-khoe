@@ -4,7 +4,7 @@ import csv, io, os, sys, urllib.request, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import e2e_sample
 if len(sys.argv) > 1: e2e_sample.BASE = sys.argv[1].rstrip("/")
-from e2e_sample import post, rows
+from e2e_sample import post, rows, approve
 BASE = e2e_sample.BASE
 HDR = "client_code,full_name,phone,dob,sex,sample_date,albumin,albumin_unit,creatinine,creatinine_unit,glucose,glucose_unit,crp,crp_unit,lymph_pct,mcv_fl,rdw_pct,alp_u_l,wbc_10e3_ul".split(",")
 BASE_ROW = dict(zip(HDR, "X,Khách Giả,+84-000,1968-04-12,F,2026-11-20,44,g/L,70,umol/L,5.2,mmol/L,1.2,mg/L,32,90,12.8,70,5.8".split(",")))
@@ -76,6 +76,7 @@ for code, ch, exp, must in cases:
     detail = f"got {status} / {reason}"
     if ok and must and not must.startswith(("flag:", "noflag")): ok = must in reason
     if ok and must and must.startswith(("flag:", "noflag")):
+        approve(code, date)
         t = urllib.request.urlopen(f"{BASE}/report/{code}/{date}").read().decode()
         items = re.findall(r"<li>(.*?)</li>", t)
         ok = (must[5:] in " ".join(items)) if must.startswith("flag:") else items[0].startswith("Báo cáo này chưa có")
@@ -84,6 +85,7 @@ for code, ch, exp, must in cases:
 check("H30 identical dup merged, READY, noted", len(by.get("H30", [])) == 1 and by["H30"][0][1] == R and "đã gộp" in by["H30"][0][2], str(by.get("H30")))
 check("H31 conflicting dup -> CHECK", len(by.get("H31", [])) == 1 and by["H31"][0][1] == C and "albumin 44 / 45" in by["H31"][0][2], str(by.get("H31")))
 check("H32 two dates -> 2 READY", sorted(e[0] for e in by.get("H32", [])) == ["2026-11-20", "2026-11-25"] and all(e[1] == R for e in by["H32"]), str(by.get("H32")))
+approve("H01", "2026-11-20")
 h01 = urllib.request.urlopen(f"{BASE}/report/H01/2026-11-20").read().decode()
 check("H01 bio age 48,4 (same values as BGT-001)", re.search(r'meter bio.*?<span class="val">48,4', h01, re.S) is not None)
 check("no name/phone in any report link", "Khách Giả" not in " ".join(re.findall(r'href="([^"]*)"', page)))

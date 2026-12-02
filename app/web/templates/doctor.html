@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Bác sĩ xem hồ sơ - {{ rec.client_code }}{% endblock %}
+{% block head_extra %}
+<style>
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.head h1{margin:0}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:1.25rem;align-items:start}
+.box{padding:1.25rem 1.4rem}
+.box h2{font-size:var(--fs-l);margin:0 0 .75rem}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;margin:0}
+.kv dt{color:var(--gray)}.kv dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.flag{color:var(--a-900);font-weight:700}
+.issues{margin:.25rem 0 0;padding-left:1.1rem}
+.ai-text{background:var(--m-100);border-radius:10px;padding:.85rem 1rem;margin:.5rem 0}
+.approved{display:flex;gap:.5rem;align-items:center;color:var(--m-900);font-weight:700}
+form{margin:0}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Bác sĩ xem hồ sơ {{ rec.client_code }}</h1>
+  <small class="micro">{{ rec.full_name }}, ngày lấy mẫu {{ rec.sample_date }}, dòng {{ rec.line_numbers|join(', ') }} trong tệp.</small></div>
+  <a class="btn btn-soft no-print" href="/clients">Danh sách khách</a>
+</div>
+<div class="grid">
+  <div class="panel box">
+    <h2>Số liệu gốc và sau quy đổi</h2>
+    <table>
+      <thead><tr><th>Chỉ số</th><th>Giá trị gốc</th><th>Đơn vị gốc</th><th>Sau quy đổi</th><th>Miền hợp lý</th><th>Cờ</th></tr></thead>
+      <tbody>
+      {% for r in rows %}<tr>
+        <td><b>{{ r.label }}</b></td>
+        <td class="num">{% if r.m %}{{ r.m.raw_value }}{% else %}<span class="flag">không dùng được</span>{% endif %}</td>
+        <td class="num">{% if r.m %}{{ r.m.raw_unit or "(mặc định)" }}{% endif %}</td>
+        <td class="num">{% if r.m %}{{ r.m.value }} {{ r.unit }}{% endif %}</td>
+        <td class="num">{{ r.range[0] }} – {{ r.range[1] }}</td>
+        <td class="flag">{{ r.flag }}</td>
+      </tr>{% endfor %}
+      </tbody>
+    </table>
+    <small class="micro">Giá trị gốc lấy nguyên văn từ tệp. Chỉ số "không dùng được" có lý do ở khung bên phải.</small>
+  </div>
+  <div style="display:grid;gap:1.25rem">
+    <div class="panel box">
+      <h2>Kết quả tính</h2>
+      <dl class="kv">
+        <dt>Trạng thái</dt><dd><span class="badge {{ status_class[rec.status] }}">{{ rec.status.value }}</span></dd>
+        {% if rec.chrono_age is not none %}<dt>Tuổi theo năm sinh</dt><dd>{{ "%.2f"|format(rec.chrono_age) }}</dd>{% endif %}
+        {% if rec.bio_age is not none %}<dt>Tuổi sinh học</dt><dd>{{ "%.2f"|format(rec.bio_age) }}</dd>{% endif %}
+      </dl>
+      <small class="micro">Tuổi sinh học tính theo PhenoAge (Levine và cộng sự, 2018), mẫu số 0,090165. Tên công thức chỉ hiện ở màn hình bác sĩ.</small>
+      {% if rec.issues %}<ul class="issues">{% for i in rec.issues %}<li>{{ i.message }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    {% if rec.status == READY %}
+    <div class="panel box">
+      <h2>Đoạn diễn giải AI</h2>
+      {% if narrative %}<div class="ai-text">{{ narrative }}</div>
+      <small class="micro">Đã kiểm: mọi con số có trong dữ liệu, không có từ cấm. Đoạn này sẽ hiện trên báo cáo tiếng Việt.</small>
+      {% else %}
+      <form method="post" action="/doctor/{{ rec.client_code|urlencode }}/{{ rec.sample_date|urlencode }}/narrative">
+        <button type="submit" class="btn-soft">Tạo đoạn diễn giải</button>
+      </form>
+      <small class="micro">{% if ai_reason %}{{ ai_reason }}. {% endif %}Mô hình {{ ai_model }} chạy trên máy này qua Ollama. Đoạn nào có số không có trong dữ liệu sẽ bị loại.</small>
+      {% endif %}
+    </div>
+    <div class="panel box">
+      <h2>Duyệt báo cáo</h2>
+      {% if rec.approved %}
+      <p class="approved">Đã duyệt</p>
+      <a class="btn" href="/report/{{ rec.client_code|urlencode }}/{{ rec.sample_date|urlencode }}">Xem và in báo cáo</a>
+      <small class="micro">Bản tiếng Anh có nút chuyển ngôn ngữ trên trang báo cáo.</small>
+      {% else %}
+      <form method="post" action="/doctor/{{ rec.client_code|urlencode }}/{{ rec.sample_date|urlencode }}/approve">
+        <button type="submit">Duyệt</button>
+      </form>
+      <small class="micro">Báo cáo chỉ in được sau khi bác sĩ bấm Duyệt.</small>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

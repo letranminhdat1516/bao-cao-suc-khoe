@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block lang %}{{ lang }}{% endblock %}
 {% block title %}Báo cáo sức khỏe - {{ v.client_code }}{% endblock %}
 {% block head_extra %}
 <style>
@@ -34,6 +35,7 @@
 .info{display:flex;gap:8pt;align-items:flex-start;margin:6pt 0 0;padding:6pt 11pt;background:var(--m-100);border-radius:9pt}
 .info svg{flex:none;margin-top:2pt}
 .info b{color:var(--m-900)}
+.info .micro{margin-top:2pt}
 .report table{break-inside:avoid;margin-top:10pt}
 .report th{font-size:12pt;color:var(--gray);padding:2pt 7pt}
 .report td{padding:3pt 7pt}
@@ -71,46 +73,47 @@
 {% endblock %}
 {% block content %}
 <div class="toolbar no-print">
-  <a class="btn btn-soft btn-sm" href="/clients"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Danh sách khách</a>
-  <button type="button" class="print-btn" onclick="window.print()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7" rx="1"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/></svg>In báo cáo</button>
+  <a class="btn btn-soft btn-sm" href="/clients"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>{{ t.back }}</a>
+  <span style="display:flex;gap:.75rem"><a class="btn btn-soft btn-sm" href="?lang={{ t.other_code }}" hreflang="{{ t.other_code }}">{{ t.other_lang }}</a>
+  <button type="button" class="print-btn" onclick="window.print()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7" rx="1"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/></svg>{{ t.print }}</button></span>
 </div>
 <article class="report">
 <div class="r-head">
   <span class="logo-mark"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#fff"/></svg></span>
-  <h1>Báo cáo sức khỏe</h1>
+  <h1>{{ t.title }}</h1>
 </div>
 <dl class="who">
-  <div><dt>Họ tên</dt><dd>{{ v.full_name }}</dd></div>
-  <div><dt>Mã khách</dt><dd>{{ v.client_code }}</dd></div>
-  <div><dt>Ngày lấy mẫu</dt><dd>{{ v.sample_date_text }}</dd></div>
+  <div><dt>{{ t.name }}</dt><dd>{{ v.full_name }}</dd></div>
+  <div><dt>{{ t.code }}</dt><dd>{{ v.client_code }}</dd></div>
+  <div><dt>{{ t.date }}</dt><dd>{{ v.sample_date_text }}</dd></div>
 </dl>
 <section class="age">
   {% set lower = v.bar_bio_pct < v.bar_chrono_pct %}
-  <div class="meters" role="img" aria-label="Tuổi theo năm sinh {{ v.chrono_text }} tuổi; {{ BIO_AGE_LABEL }} {{ v.bio_text }} tuổi">
-    <div class="meter chrono"><span class="name">Tuổi theo năm sinh</span>
+  <div class="meters" role="img" aria-label="{{ t.chrono }} {{ v.chrono_text }} {{ t.years }}; {{ BIO_AGE_LABEL }} {{ v.bio_text }} {{ t.years }}">
+    <div class="meter chrono"><span class="name">{{ t.chrono }}</span>
       <span class="track"><span class="fill" style="width: {{ v.bar_chrono_pct }}%"></span></span>
-      <span class="val">{{ v.chrono_text }} <small>tuổi</small></span></div>
+      <span class="val">{{ v.chrono_text }} <small>{{ t.years }}</small></span></div>
     <div class="meter bio"><span class="name">{{ BIO_AGE_LABEL }}</span>
       <span class="track"><span class="fill" style="width: {{ v.bar_bio_pct }}%"></span></span>
-      <span class="val">{{ v.bio_text }} <small>tuổi</small></span></div>
-    <span></span><div class="scale" aria-hidden="true"><span class="s0">0</span><span class="s50">50</span><span class="s100">100 tuổi</span></div><span></span>
+      <span class="val">{{ v.bio_text }} <small>{{ t.years }}</small></span></div>
+    <span></span><div class="scale" aria-hidden="true"><span class="s0">0</span><span class="s50">50</span><span class="s100">{{ t.scale_end }}</span></div><span></span>
   </div>
-  <p class="info"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b7d61" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg><span><b>{% if v.diff_text == "0,0" %}Gần bằng tuổi theo năm sinh.{% elif lower %}Thấp hơn {{ v.diff_text }} năm.{% else %}Cao hơn {{ v.diff_text }} năm.{% endif %}</b> {{ v.diff_sentence }}</span></p>
+  <p class="info"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b7d61" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg><span><b>{% if v.diff_text in ("0,0", "0.0") %}{{ t.same }}{% elif lower %}{{ t.lower.replace("{x}", v.diff_text) }}{% else %}{{ t.higher.replace("{x}", v.diff_text) }}{% endif %}</b> {% if narrative %}{{ narrative }}{% if "ước tính" not in narrative %} {{ caveat }}{% endif %}<small class="micro">{{ t.ai_note }}</small>{% else %}{{ v.diff_sentence }}{% endif %}</span></p>
 </section>
 <div class="tbl">
 <table>
-<thead><tr><th>Chỉ số</th><th>Kết quả</th><th>Đơn vị</th><th>Ý nghĩa</th></tr></thead>
+<thead><tr><th>{{ t.col_test }}</th><th>{{ t.col_result }}</th><th>{{ t.col_unit }}</th><th>{{ t.col_meaning }}</th></tr></thead>
 <tbody>
 {% for r in v.rows %}<tr><td>{{ r.label }}</td><td>{{ r.value_text }}</td><td>{{ r.unit }}</td><td>{{ r.explanation }}</td></tr>
 {% endfor %}
 </tbody>
 </table>
-<small class="micro">Kết quả đã được quy đổi về đơn vị chuẩn.</small>
+<small class="micro">{{ t.units_note }}</small>
 </div>
 <section class="talk">
-<h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Điều nên trao đổi với bác sĩ</h2>
-<ul>{% for t in v.talk_points %}<li>{{ t }}</li>{% endfor %}</ul>
-<small class="micro">Mục này lấy từ các chỉ số vượt ngưỡng tham khảo trong bảng trên.</small>
+<h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>{{ t.talk }}</h2>
+<ul>{% for tp in v.talk_points %}<li>{{ tp }}</li>{% endfor %}</ul>
+<small class="micro">{{ t.talk_note }}</small>
 </section>
 <p class="disclaimer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#55615d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>{{ v.disclaimer }}</span></p>
 </article>

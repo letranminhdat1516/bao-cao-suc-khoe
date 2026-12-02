@@ -33,7 +33,8 @@ def test_upload_sample_then_list(client):
     assert r.status_code == 303 and r.headers["location"] == "/clients"
     page = client.get("/clients").text
     assert page.count('<td class="code">') == 7  # one row per record
-    assert page.count("Xem báo cáo") == 3
+    assert page.count("Bác sĩ duyệt") == 3       # READY rows wait for the doctor
+    assert page.count("Xem báo cáo") == 0
 
 
 def test_not_ready_report_is_404_page(client):
@@ -74,6 +75,7 @@ def test_html_escaped(client):
     row = dict(BASE_ROW, full_name="<b>X</b>")
     assert upload(client, make_csv([row])).status_code == 303
     rec = store.get_batch().records[0]
+    store.approve(rec.client_code, rec.sample_date)
     r = client.get(f"/report/{rec.client_code}/{rec.sample_date}")
     assert r.status_code == 200
     assert "&lt;b&gt;X&lt;/b&gt;" in r.text and "<b>X</b>" not in r.text
@@ -83,6 +85,7 @@ def test_html_escaped(client):
 def test_old_batch_url_404_after_new_import(client):
     upload(client, SAMPLE)
     url = "/report/BGT-001/2026-11-20"
+    store.approve("BGT-001", "2026-11-20")
     assert client.get(url).status_code == 200
     other = dict(BASE_ROW, client_code="BGT-900")
     upload(client, make_csv([other]))

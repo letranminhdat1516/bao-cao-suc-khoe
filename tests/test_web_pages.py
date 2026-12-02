@@ -60,6 +60,7 @@ def test_clients_rows_and_report_link_only_ready(client):
         ],
         notes=["Cột thừa: foo"],
     ))
+    store.approve("BGT-001", "2026-11-20")  # an approved READY record gets the report link
     t = client.get("/clients").text
     assert "Cột thừa: foo" in t
     for s in ("Sẵn sàng", "Thiếu dữ liệu", "Cần kiểm tra lại"):
@@ -69,7 +70,7 @@ def test_clients_rows_and_report_link_only_ready(client):
     assert t.count('href="/report/') == 1
     assert "status-ready" in t
     assert 'href="/report/BGT-001/2026-11-20"' in t
-    assert "BGT-002/2026" not in t
+    assert 'href="/report/BGT-002' not in t and 'href="/doctor/BGT-002/2026-11-20"' in t
     assert "Trần Thị Mẫu" not in t
     assert "&lt;b&gt;x&lt;/b&gt;" in t
     assert store.find("BGT-002", "2026-11-20").status == Status.MISSING

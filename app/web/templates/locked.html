@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Báo cáo chưa được duyệt{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:38rem;margin:2rem auto 0;padding:2rem;text-align:center">
+  <div class="ico" style="width:3.5rem;height:3.5rem;background:var(--a-100);color:var(--a-900);margin:0 auto 1rem"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+  <h1>Báo cáo chưa được bác sĩ duyệt</h1>
+  <p style="color:var(--gray);margin:0">Hồ sơ {{ rec.client_code }} đã sẵn sàng. Bác sĩ cần xem số liệu và bấm Duyệt trước khi in.</p>
+  <p style="display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center;margin:1.5rem 0 0">
+    <a class="btn" href="/doctor/{{ rec.client_code|urlencode }}/{{ rec.sample_date|urlencode }}">Mở màn hình bác sĩ</a>
+    <a class="btn btn-soft" href="/clients">Quay lại danh sách khách</a>
+  </p>
+  <small class="micro">Việc duyệt được ghi lại theo từng hồ sơ.</small>
+</div>
+{% endblock %}

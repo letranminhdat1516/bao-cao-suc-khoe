@@ -1,17 +1,22 @@
 import logging
+import urllib.parse
 from datetime import date
 from pathlib import Path
 
 from fastapi.exceptions import RequestValidationError
 from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.logging_setup import setup_logging
-from app.report.texts import BIO_AGE_LABEL
+from app.ai import narrative as ai
+from app.report import texts_en
+from app.report.texts import BIO_AGE_LABEL, CAVEAT
 from app.report.view import build_report_view
 from app.rules.models import FileError, Status
+from app.rules.spec import INDICATORS
 from app.rules.parse import reject_non_csv
 from app.rules.pipeline import process_batch
 from app.web import store
@@ -22,6 +27,7 @@ MAX_BYTES = 1_000_000
 
 app = FastAPI()
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 
 STATUS_CLASS = {
     Status.READY: "status-ready",
@@ -86,17 +92,67 @@ def _no_file(request: Request) -> HTMLResponse:
     return render_error(request, 400, "Chưa chọn tệp", "Hãy chọn một tệp CSV rồi bấm Nhập tệp.")
 
 
+def _not_ready(request: Request, client_code: str, sample_date: str, rec) -> HTMLResponse:
+    msg = f"Không tìm thấy hồ sơ sẵn sàng cho mã {client_code}, ngày {sample_date}."
+    if rec is not None:
+        reasons = " ".join(i.message for i in rec.issues)
+        if reasons:
+            msg += " Lý do: " + reasons
+    return render_error(request, 404, "Không có báo cáo", msg)
+
+
 @app.get("/report/{client_code}/{sample_date}", response_class=HTMLResponse)
-def report_page(request: Request, client_code: str, sample_date: str):
+def report_page(request: Request, client_code: str, sample_date: str, lang: str = "vi"):
     rec = store.find(client_code, sample_date)
     if rec is None or rec.status != Status.READY:
-        msg = f"Không tìm thấy hồ sơ sẵn sàng cho mã {client_code}, ngày {sample_date}."
-        if rec is not None:
-            reasons = " ".join(i.message for i in rec.issues)
-            if reasons:
-                msg += " Lý do: " + reasons
-        return render_error(request, 404, "Không có báo cáo", msg)
-    return templates.TemplateResponse(request, "report.html", {"v": build_report_view(rec), "BIO_AGE_LABEL": BIO_AGE_LABEL})
+        return _not_ready(request, client_code, sample_date, rec)
+    if not rec.approved:  # bonus R28: a report can be printed only after the doctor approves it
+        return templates.TemplateResponse(request, "locked.html", {"rec": rec}, status_code=403)
+    lang = "en" if lang == "en" else "vi"
+    v = build_report_view(rec, lang)
+    note = ai.cached_only(build_report_view(rec), store.get_narrative) if lang == "vi" else None
+    return templates.TemplateResponse(request, "report.html", {
+        "v": v, "t": texts_en.UI[lang], "lang": lang, "narrative": note, "caveat": CAVEAT,
+        "BIO_AGE_LABEL": texts_en.BIO_AGE_LABEL if lang == "en" else BIO_AGE_LABEL})
+
+
+@app.get("/doctor/{client_code}/{sample_date}", response_class=HTMLResponse)
+def doctor_page(request: Request, client_code: str, sample_date: str, ai_reason: str = ""):
+    rec = store.find(client_code, sample_date)
+    if rec is None:
+        return render_error(request, 404, "Không tìm thấy hồ sơ",
+                            f"Không có hồ sơ mã {client_code}, ngày {sample_date} trong lần nhập gần nhất.")
+    note = None
+    if rec.status == Status.READY:
+        note = ai.cached_only(build_report_view(rec), store.get_narrative)
+    rows = []
+    for ind in INDICATORS:
+        m = rec.measurements.get(ind.key)
+        flag = next((f.message for f in rec.flags if f.key == ind.key), "")
+        rows.append({"label": ind.label, "m": m, "unit": ind.unit, "range": (ind.low, ind.high), "flag": flag})
+    return templates.TemplateResponse(request, "doctor.html", {
+        "rec": rec, "rows": rows, "READY": Status.READY, "status_class": STATUS_CLASS,
+        "narrative": note, "ai_reason": ai_reason, "ai_model": ai.MODEL})
+
+
+@app.post("/doctor/{client_code}/{sample_date}/approve")
+def doctor_approve(request: Request, client_code: str, sample_date: str):
+    if not store.approve(client_code, sample_date):
+        return render_error(request, 400, "Không duyệt được",
+                            "Chỉ hồ sơ Sẵn sàng mới duyệt được. Hãy xem lại lý do trên màn hình bác sĩ.")
+    log.info("Bác sĩ duyệt hồ sơ %s %s", client_code, sample_date)
+    return RedirectResponse(f"/doctor/{client_code}/{sample_date}", status_code=303)
+
+
+@app.post("/doctor/{client_code}/{sample_date}/narrative")
+def doctor_narrative(request: Request, client_code: str, sample_date: str):
+    rec = store.find(client_code, sample_date)
+    if rec is None or rec.status != Status.READY:
+        return _not_ready(request, client_code, sample_date, rec)
+    n = ai.get_or_create(build_report_view(rec), store.get_narrative, store.set_narrative)
+    log.info("AI diễn giải %s %s: %s", client_code, sample_date, n.reason.split(":")[0])
+    q = "" if n.text else "?ai_reason=" + urllib.parse.quote(n.reason)
+    return RedirectResponse(f"/doctor/{client_code}/{sample_date}{q}", status_code=303)
 
 
 @app.exception_handler(StarletteHTTPException)

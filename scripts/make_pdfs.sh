@@ -23,6 +23,10 @@ done
 curl -fs "$BASE/healthz" >/dev/null || { echo "Server khong len" >&2; exit 1; }
 
 curl -fs -o /dev/null -F "file=@data/lab_batch.csv" "$BASE/import"
+# the doctor approves the three reports first (a report is only printable after approval)
+for r in BGT-001/2026-11-20 BGT-003/2026-11-22 BGT-004/2026-11-22; do
+  curl -fs -o /dev/null -X POST "$BASE/doctor/$r/approve"
+done
 
 rm -f deliverables/BGT-001.pdf deliverables/BGT-003.pdf deliverables/BGT-004.pdf
 CHROME_LOG=$(mktemp)
